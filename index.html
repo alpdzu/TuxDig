@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TuxDig</title>
+<meta name="description" content="TuxDig is a daily Linux trivia game. Seven questions a day, and the rarer your answer, the deeper the penguin digs.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+body{margin:0}
+/* layout: one man-page column; prompt, input, fuse bar, then a depth log that grows downward */
+:root{--bg:#eef1f6;--panel:#fff;--fg:#17213a;--dim:#58627a;--line:#c9d0de;--accent:#2746c7;--onaccent:#fff;--bad:#b3261e;
+--t1:#6b7488;--t2:#1f7a78;--t3:#2746c7;--t4:#7c3fb5;--t5:#a85a00;
+--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--sans:'IBM Plex Sans',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101729;--panel:#18213a;--fg:#e8ecf7;--dim:#9aa5c0;--line:#2e3a5c;--accent:#8ea6ff;--onaccent:#0d1326;--bad:#ff8a80;--t1:#a0a9bd;--t2:#5ccfc9;--t3:#8ea6ff;--t4:#c99bf5;--t5:#ffb454;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101729;--panel:#18213a;--fg:#e8ecf7;--dim:#9aa5c0;--line:#2e3a5c;--accent:#8ea6ff;--onaccent:#0d1326;--bad:#ff8a80;--t1:#a0a9bd;--t2:#5ccfc9;--t3:#8ea6ff;--t4:#c99bf5;--t5:#ffb454;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--sans)}
+main{max-width:640px;margin:0 auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;justify-content:space-between;gap:12px;font:400 13px var(--mono);color:var(--dim);border-bottom:1px solid var(--line);padding-bottom:8px}
+h1{font:700 clamp(40px,11vw,64px)/1 var(--mono);margin:8px 0;letter-spacing:-.03em}
+h1 span{color:var(--accent)}
+h2{font:600 22px/1.35 var(--mono);margin:0;text-wrap:balance}
+h3{font:600 13px var(--mono);margin:0 0 6px;color:var(--dim)}
+p{margin:0}
+section{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+button{font:600 15px var(--mono);padding:11px 18px;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:3px;cursor:pointer}
+button:disabled{border-color:var(--line);color:var(--dim);cursor:default}
+button.main{background:var(--accent);color:var(--onaccent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+form{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:6px}
+form b{font-family:var(--mono);color:var(--accent)}
+input{flex:1;min-width:0;border:0;background:transparent;color:var(--fg);font:400 18px var(--mono);outline:none}
+form:focus-within{border-color:var(--accent)}
+.fuse{height:6px;background:var(--line)}
+.fuse i{display:block;height:100%;background:var(--accent);width:100%}
+.fuse.low i{background:var(--bad)}
+.msg{min-height:1.6em;color:var(--bad);font:400 14px var(--mono)}
+.score{font:700 56px/1 var(--mono);font-variant-numeric:tabular-nums}
+.tier{font:600 15px var(--mono)}
+table{width:100%;border-collapse:collapse;font:400 13px var(--mono)}
+td,th{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:last-child,th:last-child{text-align:right;padding-right:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font:400 13px var(--mono);border:1px solid var(--line);border-radius:3px;padding:2px 8px}
+.log{list-style:none;margin:0;padding:0;font:400 13px var(--mono)}
+.log li{display:grid;grid-template-columns:1fr auto;gap:8px;padding:5px 0 5px 10px;border-left:2px solid var(--line)}
+pre{background:var(--panel);border:1px solid var(--line);padding:12px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0}
+.small{font-size:13px;color:var(--dim)}
+.right{display:flex;align-items:center;gap:10px}
+button.icon{font:600 12px var(--mono);padding:3px 8px;border-color:var(--line);color:var(--dim)}
+button.icon[aria-pressed="false"]{text-decoration:line-through}
+body.playing header{display:flex;gap:10px;align-items:center}
+body.playing header button.icon{border-color:#5d6b8c;color:#cdd6ee;padding:1px 7px}
+h1 span{animation:cur 1.1s steps(2) infinite}
+button{transition:transform .12s,background .12s}
+button:not(:disabled):active{transform:scale(.96)}
+#days button:not(:disabled):hover{transform:translateY(-2px)}
+#days .main{animation:ping 2.4s infinite}
+#play:not([hidden]) .card,#reveal:not([hidden]) .card{animation:pop .35s cubic-bezier(.2,1.3,.4,1)}
+#reveal .card{transition:box-shadow .3s,border-color .3s}
+#digging{animation:soft 1s infinite}
+#dug:not([hidden]){animation:rise .4s}
+#dug .tier{animation:tierpop .55s cubic-bezier(.2,1.5,.4,1)}
+#end .tier,#end .score{animation:tierpop .6s cubic-bezier(.2,1.5,.4,1)}
+.chips span{animation:rise .4s both;animation-delay:calc(var(--i,0)*70ms)}
+#next:not([hidden]){animation:rise .35s,ping 2s 1s infinite}
+.nope{animation:nope .4s}
+@keyframes cur{50%{opacity:0}}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 50%,transparent)}70%,100%{box-shadow:0 0 0 12px transparent}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.95)}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes tierpop{from{opacity:0;transform:scale(.6)}}
+@keyframes soft{50%{opacity:.5}}
+@keyframes beat{50%{transform:scale(1.12)}}
+@keyframes nope{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#scene{position:relative;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+#scene canvas{display:block;width:100%;height:100%}
+#scene.full{height:440px}
+body.playing{overflow:hidden}
+body.playing #scene,.over{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100%);margin:0;border:0;border-radius:0}
+body.playing #scene{z-index:1}
+.over{z-index:2;display:block}
+body.playing #logbox{display:none}
+body.playing header{position:fixed;z-index:3;top:calc(var(--vt,0px) + env(safe-area-inset-top,0px) + 8px);left:max(12px,env(safe-area-inset-left,0px));border:0;background:#17213a;color:#fff;padding:4px 10px;border-radius:3px}
+body.playing header>span:first-child{display:none}
+body.playing #scene span{top:calc(env(safe-area-inset-top,0px) + 8px);right:max(12px,env(safe-area-inset-right,0px))}
+.mid{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 46px);bottom:calc(38% + var(--clear,90px));display:flex;flex-direction:column;overflow-y:auto}
+.card{margin:auto auto 0;width:min(460px,100%);background:var(--panel);border:2px solid var(--accent);border-radius:6px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;text-align:center}
+.eyebrow{font:600 12px var(--mono);color:var(--dim);letter-spacing:.04em}
+#dug{display:flex;flex-direction:column;gap:6px}
+#dug .score{font-size:44px}
+.card .chips{justify-content:center}
+.bar{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-block:8px calc(env(safe-area-inset-bottom,0px) + 8px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.inner{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+#clock{position:relative;flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:700 15px var(--mono);font-variant-numeric:tabular-nums;--p:100}
+#clock::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+#clock.low{color:var(--bad);animation:beat .5s infinite}
+#clock.low::before{background:conic-gradient(var(--bad) calc(var(--p)*1%),var(--line) 0)}
+#msg:empty{display:none}
+input:focus-visible{outline:none}
+.short .mid{top:calc(env(safe-area-inset-top,0px) + 40px)}
+.short .card{padding:6px 10px;gap:2px}
+.short .card h2{font-size:17px}
+.short #dug .score{font-size:28px}
+.quiet{border:0;padding:4px;font-size:13px;color:var(--dim);align-self:center}
+#scene span{position:absolute;top:8px;right:8px;font:700 18px var(--mono);background:#17213a;color:#fff;padding:3px 10px;border-radius:3px;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<main>
+<header><span>TUXDIG(6)</span><div class="right"><span id="hud">Linux trivia</span><button id="snd" class="icon" aria-pressed="true">Sound on</button></div></header>
+
+<div id="scene" hidden><canvas role="img" aria-label="A penguin digging down through snow and ice toward a cave of old computers"></canvas><span id="depth"></span></div>
+
+<section id="home">
+  <h1>tux<span>/</span>dig</h1>
+  <p>Seven new questions a day, 25 seconds each, all about Linux. Every prompt has many right answers, and the obscure ones dig your penguin deeper.</p>
+  <table>
+    <tr><th>Rarity</th><th>Digs</th></tr>
+    <tr><td style="color:var(--t1)">preinstalled</td><td>10 m</td></tr>
+    <tr><td style="color:var(--t2)">in the repos</td><td>25 m</td></tr>
+    <tr><td style="color:var(--t3)">from the AUR</td><td>45 m</td></tr>
+    <tr><td style="color:var(--t4)">built from source</td><td>70 m</td></tr>
+    <tr><td style="color:var(--t5)">lost in a mailing list</td><td>100 m</td></tr>
+  </table>
+  <div class="row" id="days"></div>
+  <p class="small" id="note"></p>
+  <p class="small">You get one go at each day. A wrong answer costs nothing but time, so keep trying until the clock runs out. Answers that aren't on the list are checked by Claude, which uses your Claude usage and asks your permission first. Rarity is an estimate, not player statistics.</p>
+</section>
+
+<section id="play" class="over" hidden>
+  <div class="mid"><div class="card">
+    <p class="eyebrow" id="num"></p>
+    <h2 id="q"></h2>
+    <p class="small" id="hint"></p>
+  </div></div>
+  <div class="bar"><div class="inner">
+    <div class="row" id="dym" hidden><span class="tier" id="dymtext"></span><button class="main" id="yes">Yes</button><button id="no">No</button></div>
+    <p class="msg" id="msg" role="status"></p>
+    <form id="f" autocomplete="off"><span id="clock" aria-label="Seconds left"></span><input id="a" aria-label="Your answer" placeholder="type one answer" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="main" id="go">Dig</button></form>
+    <div class="fuse" id="fuse"><i></i></div>
+    <button id="skip" class="quiet">Skip prompt</button>
+  </div></div>
+</section>
+
+<section id="reveal" class="over" hidden>
+  <div class="mid"><div class="card" aria-live="polite">
+    <p class="eyebrow" id="rq"></p>
+    <h2 id="digging"></h2>
+    <div id="dug" hidden>
+      <div class="score" id="pts"></div><p class="tier" id="tier"></p>
+      <p class="eyebrow">Deeper answers you could have given</p><div class="chips" id="more"></div>
+    </div>
+  </div></div>
+  <div class="bar"><div class="inner"><button class="main" id="next" hidden>Next prompt</button></div></div>
+</section>
+
+<section id="end" hidden>
+  <div><h3>Depth reached, out of 700 m</h3><div class="score" id="total"></div><p class="tier" id="rank"></p></div>
+  <pre id="share"></pre>
+  <div class="row"><button class="main" id="copy">Copy result</button><button id="again">Back to start</button></div>
+</section>
+
+<section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
+</main>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="days.js"></script>
+<script src="sfx.js"></script>
+<script src="dig.js"></script>
+<script src="game.js"></script>
+
+</body>
+</html>
