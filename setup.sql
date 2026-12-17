@@ -336,6 +336,9 @@ insert into ach_values(id, pts) values
   ('hats', 75),
   ('dress', 20),
   ('hopper', 40),
+  ('placed', 40),
+  ('rdiv', 75),
+  ('rkernel', 0),
   ('zoo', 40),
   ('spend', 40),
   ('look', 10),
@@ -435,12 +438,41 @@ insert into shop_items(id, cost) values
 on conflict (id) do update set cost = excluded.cost;
 -- END GENERATED
 
+-- ---------- ranked (v5.9) ----------
+-- Rating comes only from the scores table, so there is nothing new to store. Every finished day compares you with everyone who
+-- finished that day: beat most of them and you gain up to +25, trail most of them and you lose up to -25 (ties count as half).
+-- Days nobody else played are worth 0. Rating starts at 1000 and is shown after 3 finished days. Today's change can still move
+-- until the day ends, because more people keep finishing it.
+create or replace function ranked_status(p_player uuid, p_mode text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with s as (
+    select player, day, meters,
+      (rank() over (partition by day order by meters) - 1 + (count(*) over (partition by day, meters) - 1) / 2.0)
+        / greatest(count(*) over (partition by day) - 1, 1) as pct,
+      count(*) over (partition by day) as n
+    from scores where mode = case when p_mode = 'hard' then 'hard' else 'normal' end
+  ),
+  d as (select player, day, case when n < 2 then 0 else round((pct - 0.5) * 50)::int end as delta from s),
+  r as (select player, count(*) as days, 1000 + sum(delta) as rating from d group by player),
+  ranked as (select player, days, rating, rank() over (order by rating desc, days desc) as pos from r where days >= 3)
+  select jsonb_build_object(
+    'days', coalesce((select days from r where player = p_player), 0),
+    'rating', (select rating from ranked where player = p_player),
+    'pos', (select pos from ranked where player = p_player),
+    'total', (select count(*) from ranked),
+    'recent', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'delta', delta) order by day desc)
+                        from (select day, delta from d where player = p_player order by day desc limit 7) x), '[]'::jsonb),
+    'top', coalesce((select jsonb_agg(jsonb_build_object('pos', pos, 'rating', rating, 'days', days, 'me', player = p_player) order by pos, days desc)
+                     from (select * from ranked order by pos, days desc limit 10) t), '[]'::jsonb)
+  );
+$$;
+
 -- ---------- who can call what ----------
 revoke execute on function wallet_json(uuid), admin_status(text) from public, anon, authenticated;
 grant execute on function
   submit_score(uuid,int,int,text), day_rank(int,int,text), overall_rank(uuid,text),
   submit_suggestion(int,text,text,uuid), submit_feedback(text,text,uuid),
-  record_play(uuid,int,int,text,text,int), answer_share(int,int,text),
+  record_play(uuid,int,int,text,text,int), answer_share(int,int,text), ranked_status(uuid,text),
   wallet(uuid), claim_achievements(uuid,text[]), buy_item(uuid,text),
   admin_login(text), admin_feedback(text), admin_suggestions(text), admin_rarity(text)
 to anon;

@@ -43,7 +43,7 @@ const mem={};
 const fixPts=v=>{if(v&&v.results)v.results.forEach(r=>{r.pts=r.hit?PTS[r.hit.tier]:0});return v}; // points always follow the tier, so saves from the short-lived v5.0 (which counted 100 to 1,000) read correctly
 const store={get(d,h=HARD){const k=(h?"h":"")+d;try{return fixPts(JSON.parse(localStorage.getItem(skFor(h)+d)))||fixPts(mem[k])||null}catch{return fixPts(mem[k])||null}},set(d,v,h=HARD){const k=(h?"h":"")+d;mem[k]=v;try{localStorage.setItem(skFor(h)+d,JSON.stringify(v))}catch{}}};
 let run,day,i,results,deadline,timer,label,doneAt,shownDay=-1;
-function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop","set","statpg"].forEach(s=>$(s).hidden=s!==id)}
+function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop","set","statpg","rankpg"].forEach(s=>$(s).hidden=s!==id)}
 const total=r=>r.reduce((s,x)=>s+x.pts,0);
 const rankOf=s=>s>=500?"Kernel maintainer":s>=350?"Compiles for fun":s>=220?"Daily driver":s>=100?"Dual booter":"Live USB tourist";
 function dayLabel(d){const s=store.get(d);return s&&s.results.length===N?`${total(s.results)} m`:s?"resume":"play"}
@@ -89,6 +89,28 @@ function renderStatPage(){
   const cnt=[0,0,0,0,0],miss=all.length-hits;all.forEach(r=>{if(r.hit)cnt[r.hit.tier]++});
   const mx=Math.max(1,miss,...cnt),rows=cnt.map((c,t)=>[TIER[t][0].toUpperCase()+TIER[t].slice(1)+" · "+PTS[t]+" m",c,`var(--t${t+1})`]).concat([["Missed",miss,"var(--dim)"]]);
   $("stier").replaceChildren(...rows.map(([l,c,col])=>{const r=document.createElement("div"),a=document.createElement("span"),w=document.createElement("div"),i=document.createElement("i"),n=document.createElement("em");r.className="trow";a.textContent=l;i.style.width=Math.max(0,c/mx*100)+"%";i.style.background=col;if(!c)i.style.minWidth="0";w.append(i);n.textContent=c;r.append(a,w,n);return r}))}
+const DIVS=[["Initramfs",0,"#8a94a6"],["Bootloader",900,"#b9803a"],["Userspace",1000,"#3aa655"],["Sudoer",1100,"#3a8fd6"],["Root",1250,"#9a5ad6"],["Kernel",1400,"#e0a81f"]];
+const divOf=r=>{let k=0;DIVS.forEach((d,i)=>{if(r>=d[1])k=i});return k};
+function openRanked(){
+  show("rankpg");const body=$("rkbody"),mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+  $("rkmode").textContent=HARD?"Hard mode ladder.":"Normal mode ladder. Switch mode on the menu to see the hard mode ladder.";
+  body.replaceChildren(mk("p","small","Loading..."));
+  if(!Api.on&&!TEST){body.replaceChildren(mk("p","small","Ranked needs an online connection. Your rating is worked out from everyone's scores, so it is not available offline."));return}
+  Api.ranked(modeName()).then(r=>{
+    if(!r){body.replaceChildren(mk("p","small","Could not load the ladder right now. Try again in a minute."));return}
+    const out=[];if(r.demo)out.push(mk("p","small","Test page: these numbers are made up."));
+    const card=mk("div","rk");
+    if(r.rating==null){const left=Math.max(0,3-r.days);card.append(mk("div","div","Unranked"),mk("div","rt",`Placement: ${Math.min(3,r.days)} of 3 days finished`));
+      const m=mk("div","meter"),i=document.createElement("i");i.style.width=Math.min(100,r.days/3*100)+"%";m.append(i);card.append(m,mk("p","small",left?`Finish ${left} more ${left===1?"day":"days"} to get your rating.`:"Your rating will appear shortly."))}
+    else{const k=divOf(r.rating),d=DIVS[k],nx=DIVS[k+1],dv=mk("div","div",d[0]);dv.style.color=d[2];card.append(dv,mk("div","rt",`${r.rating} rating \u00b7 #${r.pos} of ${r.total}`));
+      if(nx){const m=mk("div","meter"),i=document.createElement("i");i.style.width=Math.max(0,Math.min(100,(r.rating-d[1])/(nx[1]-d[1])*100))+"%";i.style.background=nx[2];m.append(i);card.append(m,mk("p","small",`${nx[1]-r.rating} to ${nx[0]}`))}
+      else card.append(mk("p","small","You are in the top division."));
+      Ach.grant("placed");if(k>=4)Ach.grant("rdiv");if(k>=5)Ach.grant("rkernel")}
+    out.push(card);
+    if(r.recent&&r.recent.length){out.push(mk("h3","","Recent days"));const l=mk("div","rkl");r.recent.forEach(x=>{const row=mk("div","rkrow"),v=mk("b",x.delta>0?"up":x.delta<0?"down":"",(x.delta>0?"+":"")+x.delta);row.append(mk("span","","Day "+(x.day+1)),mk("span","",""),v);l.append(row)});out.push(l)}
+    if(r.top&&r.top.length){out.push(mk("h3","","Top of the ladder"));const l=mk("div","rkl");r.top.forEach(x=>{const row=mk("div","rkrow"+(x.me?" me":"")),dv=DIVS[divOf(x.rating)];row.append(mk("b","","#"+x.pos),mk("span","",`${x.me?"You \u00b7 ":""}${dv[0]} \u00b7 ${x.days} days`),mk("em","",x.rating));l.append(row)});out.push(l)}
+    body.replaceChildren(...out)})}
+$("rankbtn").onclick=openRanked;$("rkback").onclick=()=>home();
 function renderNote(){
   const t=today(),last=DAYS.length-1;
   if(t>=last&&!UNLOCK_ALL){$("note").textContent=t>last?"That is every question so far. New days are coming soon, and older days are still here.":"This is the newest day. More are coming soon.";return}
@@ -373,6 +395,7 @@ document.addEventListener("keydown",e=>{ // keyboard shortcuts
     else if(k==="m"){e.preventDefault();$("snd").click()}
     else if(k==="a"&&!play){e.preventDefault();achOpen()}
     else if(k==="i"&&!play){e.preventDefault();renderStatPage();show("statpg")}
+    else if(k==="r"&&!play){e.preventDefault();openRanked()}
     return}
   if(typing||e.altKey)return;
   if(e.key==="/"&&play){e.preventDefault();$("a").focus()}
@@ -436,7 +459,7 @@ $("snd").onclick=()=>{Sfx.toggle();sndLabel()};sndLabel();
   $("togs").replaceChildren(...TG.map(([k,t])=>{const l=document.createElement("label"),c=document.createElement("input");l.className="tog";c.type="checkbox";c.checked=o[k]!==false;c.onchange=()=>Sfx.set(k,c.checked);l.append(c,document.createTextNode(t));return l}));
   const mo=$("motion");try{mo.value=localStorage.getItem("tuxdig.motion")||"auto"}catch{}
   mo.onchange=()=>{try{localStorage.setItem("tuxdig.motion",mo.value)}catch{}const r=document.documentElement;if(mo.value==="reduce")r.dataset.calm="1";else if(mo.value==="full")r.dataset.calm="0";else delete r.dataset.calm};
-  const KEYS=[["Esc","Open the menu while playing, or go back from any other screen"],["/","Jump to the answer box"],["Alt + S","Skip the prompt"],["Alt + M","Mute or unmute"],["Alt + A","Open achievements"],["Alt + I","Open your stats"],["Enter","Play today's day, when you are on the menu"],["?","Open settings and this list"]];
+  const KEYS=[["Esc","Open the menu while playing, or go back from any other screen"],["/","Jump to the answer box"],["Alt + S","Skip the prompt"],["Alt + M","Mute or unmute"],["Alt + A","Open achievements"],["Alt + I","Open your stats"],["Alt + R","Open ranked"],["Enter","Play today's day, when you are on the menu"],["?","Open settings and this list"]];
   $("keys").replaceChildren(...KEYS.flatMap(([k,d])=>{const a=document.createElement("dt"),b=document.createElement("dd"),kb=document.createElement("kbd");kb.textContent=k;a.append(kb);b.textContent=d;return[a,b]}));
   $("setlink").onclick=()=>show("set");$("setback").onclick=()=>home();$("sndtest").onclick=()=>{Sfx.result(3);Sfx.ach(2)}}
 

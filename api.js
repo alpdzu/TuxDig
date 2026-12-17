@@ -31,10 +31,14 @@ const Api=(()=>{
     // how rare an answer is among real players
     recordPlay:(day,qi,mode,answer,tier)=>on?quiet(rpc("record_play",{p_player:player(),p_day:day,p_qi:qi,p_mode:mode||"normal",p_answer:answer||null,p_tier:tier})):Promise.resolve(null),
     share:(day,qi,answer)=>on?quiet(rpc("answer_share",{p_day:day,p_qi:qi,p_answer:answer||""}).then(row2)):Promise.resolve(null),
+    // ranked rating, rank and top 10. The /test page gets made-up numbers so the page can be looked at.
+    ranked:mode=>T?Promise.resolve(demo()):on?quiet(rpc("ranked_status",{p_player:player(),p_mode:mode||"normal"})):Promise.resolve(null),
     // the points shop
     wallet:()=>on?quiet(rpc("wallet",{p_player:player()})):Promise.resolve(null),
     claim:ids=>on?quiet(rpc("claim_achievements",{p_player:player(),p_ids:ids})):Promise.resolve(null),
     buy:item=>on?quiet(rpc("buy_item",{p_player:player(),p_item:item})):Promise.resolve(null),
     admin:{login:k=>admin("admin_login",k).then(r=>r,()=>null),feedback:k=>admin("admin_feedback",k),suggestions:k=>admin("admin_suggestions",k),rarity:k=>admin("admin_rarity",k)}};
+  function demo(){const r=window.TUXFAKE_RATING!=null?Number(window.TUXFAKE_RATING):1130,top=[1420,1385,1340,1290,1255,1210,1180,1150,1131,1120].map((x,i)=>({pos:i+1,rating:x,days:20-i,me:false}));
+    return{days:9,rating:r,pos:7,total:48,demo:true,recent:[{day:8,delta:14},{day:7,delta:-6},{day:6,delta:22},{day:5,delta:3},{day:4,delta:-12},{day:3,delta:9},{day:2,delta:0}],top}}
   function row2(r){const x=Array.isArray(r)?r[0]:r;return x?{total:Number(x.total),found:Number(x.found)}:null}
 })();

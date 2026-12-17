@@ -147,6 +147,14 @@ kbd{font:600 12px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .trow{display:grid;grid-template-columns:minmax(120px,190px) 1fr 40px;gap:10px;align-items:center;font:600 13px var(--mono);margin:6px 0}
 .trow i{display:block;height:14px;border-radius:2px;min-width:2px}
 .trow em{font-style:normal;text-align:right;color:var(--dim)}
+.rk{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:16px;text-align:center;margin:8px 0}
+.rk .div{font:700 26px var(--mono);letter-spacing:.02em}.rk .rt{font:600 15px var(--mono);color:var(--dim);margin-top:2px}
+.rk .meter{height:8px;border-radius:4px;background:var(--line);margin:12px 0 6px;overflow:hidden}.rk .meter i{display:block;height:100%;background:var(--accent)}
+.rk .small{margin:0}
+.rkrow{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;font:600 13px var(--mono);padding:6px 10px;border-bottom:1px solid var(--line)}
+.rkrow.me{background:var(--panel);outline:1px solid var(--accent)}.rkrow em{font-style:normal;color:var(--dim)}
+.up{color:#2a9d4a}.down{color:var(--bad)}
+.rkl{border:1px solid var(--line);border-radius:3px;margin:6px 0 14px}
 .togs{display:flex;flex-direction:column;gap:8px}
 .tog{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 12px;font-size:14px}
 .tog input{width:18px;height:18px;flex:none}
@@ -280,6 +288,7 @@ body.hard .modes button[aria-pressed="true"]{background:var(--bad);border-color:
     <div class="row" id="older" hidden></div>
   </div>
   <p class="small" id="note" style="text-align:center"></p>
+  <p class="pair"><button id="rankbtn" type="button">Ranked</button></p>
   <p class="pair"><button id="achbtn" type="button"></button><button id="shopbtn" type="button">Shop</button></p>
   <div id="stats" hidden><h3>Your stats</h3><div class="tiles" id="tiles"></div><p class="small"><button class="link" id="statmore" type="button">All stats</button></p></div>
   <p class="small">You get one go at each day. A wrong answer costs nothing but time, so keep trying until the clock runs out. Rarity is our estimate. Once enough people have played, the game also shows how many players found each answer.</p>
@@ -336,6 +345,14 @@ body.hard .modes button[aria-pressed="true"]{background:var(--bad);border-color:
   <h3>Keyboard shortcuts</h3>
   <dl class="keys" id="keys"></dl>
   <p style="text-align:center"><button id="setback" type="button">Back to menu</button></p>
+</section>
+
+<section id="rankpg" hidden>
+  <div class="achhead"><h2>Ranked</h2></div>
+  <p class="small" id="rkmode"></p>
+  <div id="rkbody"></div>
+  <p class="small">Every finished day compares you with everyone who finished the same day. Beat most of them and you gain up to 25 rating, trail most of them and you lose up to 25. Days that nobody else played are worth 0. You start at 1000 and get a rating after 3 finished days. Today's change can still move until the day ends.</p>
+  <p style="text-align:center"><button id="rkback" type="button">Back to menu</button></p>
 </section>
 
 <section id="statpg" hidden>
@@ -419,16 +436,16 @@ body.hard .modes button[aria-pressed="true"]{background:var(--bad);border-color:
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
 </main>
 <div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p>Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
-<script src="config.js?v=5.8"></script>
-<script src="data.js?v=5.8"></script>
-<script src="days.js?v=5.8"></script>
-<script src="sfx.js?v=5.8"></script>
-<script src="dig.js?v=5.8"></script>
-<script src="api.js?v=5.8"></script>
-<script src="achievements.js?v=5.8"></script>
-<script src="shopdata.js?v=5.8"></script>
-<script src="shop.js?v=5.8"></script>
-<script src="game.js?v=5.8"></script>
+<script src="config.js?v=6.0"></script>
+<script src="data.js?v=6.0"></script>
+<script src="days.js?v=6.0"></script>
+<script src="sfx.js?v=6.0"></script>
+<script src="dig.js?v=6.0"></script>
+<script src="api.js?v=6.0"></script>
+<script src="achievements.js?v=6.0"></script>
+<script src="shopdata.js?v=6.0"></script>
+<script src="shop.js?v=6.0"></script>
+<script src="game.js?v=6.0"></script>
 
 </body>
 </html>

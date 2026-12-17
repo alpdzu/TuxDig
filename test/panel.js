@@ -54,6 +54,11 @@ sec("Streak flame");
   [[null,"Real"],[0,"0"],[1,"1"],[7,"7"],[14,"14"],[30,"30"],[60,"60"]].forEach(([v,t])=>btn(t,()=>show_(v),w));box.append(w);
   const r=document.createElement("input");r.type="range";r.min=0;r.max=60;r.value=0;r.setAttribute("aria-label","Streak length");r.style.width="100%";r.oninput=()=>show_(Number(r.value));box.append(r,lab);show_(null)}
 
+// ranked page preview
+sec("Ranked rating");
+{const lab=el("div","now");lab.textContent="Open Ranked on the menu to see it (made-up ladder)";const w=el("div","seg");w.append(el("b","","Rating"));
+  [[800,"800"],[950,"950"],[1050,"1050"],[1150,"1150"],[1300,"1300"],[1450,"1450"]].forEach(([v,t])=>btn(t,()=>{window.TUXFAKE_RATING=v;lab.textContent="Rating set to "+v+". Open Ranked."},w));box.append(w,lab)}
+
 // weather
 sec("Weather");
 const nowEl=el("div","now");
