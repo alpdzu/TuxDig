@@ -1,4 +1,4 @@
-const PTS=[10,25,45,70,100],TIER=["preinstalled","in the repos","from the AUR","built from source","lost in a mailing list"];
+const PTS=[100,250,450,700,1000],TIER=["preinstalled","in the repos","from the AUR","built from source","lost in a mailing list"];
 let SECS=25;const N=7,$=id=>document.getElementById(id);
 const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 function countUp(el,to,fmt,ms=600){if(calm()||!to){el.textContent=fmt(to);return}const s=performance.now();(function f(n){const k=Math.min(1,(n-s)/ms);el.textContent=fmt(Math.round(to*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f)})(s)}
@@ -39,11 +39,12 @@ function today(){if(UNLOCK_ALL)return DAYS.length-1;return Math.max(0,Math.floor
 const playable=()=>Math.min(today(),DAYS.length-1);
 async function syncClock(){try{const t0=Date.now(),r=await fetch(location.href.split("#")[0],{method:"HEAD",cache:"no-store"}),t1=Date.now(),d=Date.parse(r.headers.get("date")||"");if(d)skew=d+(t1-t0)/2-t1}catch{}}
 const mem={};
-const store={get(d,h=HARD){const k=(h?"h":"")+d;try{return JSON.parse(localStorage.getItem(skFor(h)+d))||mem[k]||null}catch{return mem[k]||null}},set(d,v,h=HARD){const k=(h?"h":"")+d;mem[k]=v;try{localStorage.setItem(skFor(h)+d,JSON.stringify(v))}catch{}}};
+const fixPts=v=>{if(v&&v.results)v.results.forEach(r=>{r.pts=r.hit?PTS[r.hit.tier]:0});return v}; // saves from before v5.0 counted 10 to 100; points always follow the tier
+const store={get(d,h=HARD){const k=(h?"h":"")+d;try{return fixPts(JSON.parse(localStorage.getItem(skFor(h)+d)))||fixPts(mem[k])||null}catch{return fixPts(mem[k])||null}},set(d,v,h=HARD){const k=(h?"h":"")+d;mem[k]=v;try{localStorage.setItem(skFor(h)+d,JSON.stringify(v))}catch{}}};
 let run,day,i,results,deadline,timer,label,doneAt,shownDay=-1;
 function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop"].forEach(s=>$(s).hidden=s!==id)}
 const total=r=>r.reduce((s,x)=>s+x.pts,0);
-const rankOf=s=>s>=500?"Kernel maintainer":s>=350?"Compiles for fun":s>=220?"Daily driver":s>=100?"Dual booter":"Live USB tourist";
+const rankOf=s=>s>=5000?"Kernel maintainer":s>=3500?"Compiles for fun":s>=2200?"Daily driver":s>=1000?"Dual booter":"Live USB tourist";
 function dayLabel(d){const s=store.get(d);return s&&s.results.length===N?`${total(s.results)} m`:s?"resume":"play"}
 function stats(h=HARD){
   let played=0,totalM=0,best=0,rare=null;const ok=new Set();
@@ -165,7 +166,7 @@ function renderRows(){
     row.className="qrow";btn.type="button";btn.setAttribute("aria-expanded","false");
     n.className="qn";n.textContent=k+1;a.className="qa"+(r.hit?"":" miss");a.textContent=r.hit?r.hit.name:"No answer";
     m.className="qm";m.textContent=`+${r.pts} m`;t.className="qt";t.textContent=r.hit?TIER[r.hit.tier]+(r.s!==undefined?` \u00b7 ${r.s} s`:""):"ran out of time or skipped";
-    bar.className="qbar";if(r.hit)btn.style.setProperty("--rc",`var(--t${r.hit.tier+1})`);fill.style.width=r.pts+"%";bar.append(fill);
+    bar.className="qbar";if(r.hit)btn.style.setProperty("--rc",`var(--t${r.hit.tier+1})`);fill.style.width=r.pts/10+"%";bar.append(fill);
     if(r.hit){a.style.color=`var(--t${r.hit.tier+1})`}
     btn.append(n,a,m,t,bar);
     more.className="qmore";more.hidden=true;
@@ -270,7 +271,7 @@ function shareCanvas(){
   results.forEach((r,k)=>{const y=top+k*rh,col=r.hit?T[r.hit.tier]:dim;
     g.fillStyle=dim;g.font=`600 36px ${M}`;g.fillText(String(k+1),100,y+44);
     g.fillStyle=line;g.fillRect(156,y+12,bw,44);
-    if(r.hit&&r.pts){g.fillStyle=col;g.fillRect(156,y+12,Math.max(14,bw*r.pts/100),44)}
+    if(r.hit&&r.pts){g.fillStyle=col;g.fillRect(156,y+12,Math.max(14,bw*r.pts/1000),44)}
     g.fillStyle=r.hit?fg:dim;g.font=`700 38px ${M}`;g.textAlign="right";g.fillText(`+${r.pts} m`,W-100,y+46);g.textAlign="left"});
   // streak and rank
   const bits=[];if(st.cur>1)bits.push(`${st.cur}-day streak`);if(lb.day&&lb.day.total>=10)bits.push(`top ${pct(lb.day)}% ${day===today()?"today":"on day "+(day+1)}`);

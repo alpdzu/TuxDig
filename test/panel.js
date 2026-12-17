@@ -66,14 +66,12 @@ const r2b=el("div","row");btn("Normal mode",()=>$("mnormal").click(),r2b);btn("H
 
 // scene preview and penguin reactions
 sec("Scene and penguin");
-const dep=document.createElement("input");dep.type="range";dep.min=0;dep.max=700;dep.step=10;dep.value=0;dep.id="tpdepth";
+const dep=document.createElement("input");dep.type="range";dep.min=0;dep.max=7000;dep.step=100;dep.value=0;dep.id="tpdepth";
 const dl=el("p","","depth 0 m");dep.oninput=()=>{dl.textContent=`depth ${dep.value} m`};
 const r3=el("div","row");btn("Show scene at this depth",()=>{
   clearInterval(timer);quiet();show("play");$("hud").textContent="preview";$("num").textContent="TEST";$("q").textContent="Scene preview";$("hint").textContent="Use Menu to go back.";
   Dig.show(+dep.value?[{pts:+dep.value}]:[]);now()},r3);
 box.append(dep,dl,r3);
-const r3b=el("div","row");[["Calm",0],["Foot tap + watch",1],["Sweating",2],["Panic",3]].forEach(([t,n])=>btn(t,()=>Dig.urge(n),r3b));box.append(r3b);
-const r3c=el("div","row");btn("Shake head (wrong answer)",()=>Dig.no(),r3c);box.append(r3c);
 
 // shop
 sec("Shop and outfits");
@@ -126,4 +124,27 @@ box.append(r9,out);
 // reset
 sec("Reset");
 const r7=el("div","row");btn("Wipe test progress",()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("tuxdig.test.")).forEach(k=>localStorage.removeItem(k))}catch{}location.reload()},r7);box.append(r7);
+
+// reactions: everything the penguin does, one button each (its own tab)
+const rbox=el("div");rbox.hidden=true;
+{const add=(...n)=>rbox.append(...n);
+  const scene=()=>{clearInterval(timer);quiet();show("play");$("hud").textContent="preview";$("num").textContent="TEST";$("q").textContent="Reactions";$("hint").textContent="Use Menu to go back.";
+    const base=[{pts:2000,hit:{tier:2}}];Dig.show(base);return base};
+  const answer=(tier)=>{const base=scene();Dig.go([...base,{pts:tier<0?0:PTS[tier],hit:tier<0?null:{tier}}],()=>{})};
+  add(el("p","","Plays the same animation players see. The scene opens at 2,000 m first."));
+  const h1=el("h3","","After an answer");add(h1);
+  const r=el("div","row");
+  [["Preinstalled",0],["In the repos",1],["From the AUR",2],["Built from source",3],["Lost in a mailing list (dance)",4],["Wrong answer or time out",-1]].forEach(([t,n])=>btn(t,()=>answer(n),r));add(r);
+  add(el("h3","","While waiting"));
+  const r2=el("div","row");
+  [["Calm",0],["Foot tap + watch",1],["Sweating",2],["Panic",3]].forEach(([t,n])=>btn(t,()=>{scene();Dig.urge(n)},r2));
+  btn("Shake head (wrong answer typed)",()=>{scene();Dig.no()},r2);add(r2)}
+box.append(rbox);
+
+// tabs: Tools and Reactions
+{const bar=el("div","row");const tools=el("div");
+  [...box.childNodes].forEach(n=>{if(n!==rbox)tools.append(n)});
+  const bt=btn("Tools",()=>{tools.hidden=false;rbox.hidden=true;bt.classList.add("on");br.classList.remove("on")},bar);
+  const br=btn("Reactions",()=>{tools.hidden=true;rbox.hidden=false;br.classList.add("on");bt.classList.remove("on")},bar);
+  bt.classList.add("on");box.prepend(bar);box.insertBefore(tools,rbox)}
 })();

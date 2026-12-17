@@ -1,4 +1,5 @@
-// The shaft: one metre per point. The penguin stays where the last answer left it.
+// The shaft is drawn in scene units (700 is a full day); the meters players see are scene units times KM. The penguin stays where the last answer left it.
+const KM=10;
 const Dig=(()=>{
 const box=document.getElementById("scene"),cv=box.querySelector("canvas"),tag=box.querySelector("#depth");
 let g=cv.getContext("2d");
@@ -89,6 +90,15 @@ function hat(kind,t){
   else{ // hard hat, with its lamp
     g.fillStyle="#f4c430";g.beginPath();g.arc(0,-57,13,Math.PI,0);g.fill();rect(-15,-58,30,3,"#d9a912");
     g.globalAlpha=night?.5:.3;dot(0,-64,(night?15:9)*(1+Math.sin(t/160)*.15),"#fff2a0");g.globalAlpha=1;dot(0,-64,night?5.5:4,"#fff6c2")}}
+function drillArt(t,spin){ // y = 0 is the floor; a hand drill with a T handle, held at belly height, below the scarf
+  g.save();g.beginPath();g.moveTo(-5,-7);g.lineTo(5,-7);g.lineTo(0,4);g.closePath();g.fillStyle="#c7d0dd";g.fill();g.clip();
+  if(spin){g.strokeStyle="#6b7a90";g.lineWidth=2;const o=(t/18)%4;for(let i=-1;i<4;i++){g.beginPath();g.moveTo(-6,-10+i*4+o);g.lineTo(6,-6+i*4+o);g.stroke()}}
+  else{g.strokeStyle="#8a97ab";g.lineWidth=1.4;for(let i=0;i<3;i++){g.beginPath();g.moveTo(-5,-6+i*4);g.lineTo(5,-3+i*4);g.stroke()}}
+  g.restore();
+  rect(-1.6,-10,3.2,3.5,"#9aa7ba");
+  rect(-7,-18,14,8.5,"#e8892b");rect(-7,-13.5,14,2,"#c46f1a");rect(-4.5,-16.8,9,1.3,"#f6b45e");
+  rect(-1.3,-20.5,2.6,3,"#5a6577");
+  rect(-12.5,-23.6,25,3.4,"#4a3322");rect(-12.5,-23.6,4.2,3.4,"#2e1f14");rect(8.3,-23.6,4.2,3.4,"#2e1f14")}
 function penguin(t,ps,pt){ // y = 0 is the floor the drill touches
   const dig=ps==="dig",cheer=ps==="cheer",shrug=ps==="shrug",idle=!dig&&!cheer&&!shrug,u3=idle&&urg>=3,u2=idle&&urg>=2,u1=idle&&urg>=1;
   const [cb,cf,cv]=SKINS[look.skin]||SKINS.default,sc=SCARVES[look.scarf]||SCARVES.red;
@@ -103,16 +113,15 @@ function penguin(t,ps,pt){ // y = 0 is the floor the drill touches
   // checking his watch: the left flipper comes up now and then while he waits
   const wc=u1&&!u3?(t%(u2?2000:3200))/(u2?2000:3200):1,wRaise=wc<.62?Math.sin(Math.min(1,wc/.12)*Math.PI/2)*(wc>.5?1-(wc-.5)/.12:1):0;
   const blink=idle&&(t%3300)<130,glance=idle&&!u1?(Math.sin(t/1900)>.93?1.4:0):0;
-  g.save();g.translate(0,bob+hop);g.rotate(rot);g.scale(1,sy);
-  g.save();g.beginPath();g.moveTo(-5,-10);g.lineTo(5,-10);g.lineTo(0,2);g.closePath();g.fillStyle="#c7d0dd";g.fill();g.clip();
-  if(dig){g.strokeStyle="#6b7a90";g.lineWidth=2;const o=(t/14)%6;for(let i=-1;i<4;i++){g.beginPath();g.moveTo(-6,-12+i*6+o);g.lineTo(6,-8+i*6+o);g.stroke()}}
-  g.restore();
+  g.save();g.translate(0,bob+hop-20);g.rotate(rot);g.translate(0,20);g.scale(1,sy);g.translate(0,15); // his feet stand on the floor; the drill is held in front of him
+  const held=dig||(idle&&!u3);
   const tap=u1?Math.max(0,Math.sin(t/(u3?60:u2?95:170)))*(u3?4.5:3.6):0;
-  rect(-6,-17,12,8,"#e8892b");rect(-6,-12,12,2,"#c46f1a");
   oval(-9,-17,6,3,"#f0a03c");oval(9,-17-tap,6,3,"#f0a03c");
   oval(0,-34,15,19,cb);oval(0,-30,10,13,cv);
+  if(held){g.save();g.translate(0,-15);drillArt(t,dig);g.restore()}
   for(const s of[-1,1]){g.save();g.translate(s*13,-41);
     if(s===-1&&wRaise>.01){g.rotate(-(.25+wRaise*2.0));oval(0,9,4,11,cf);dot(0,4.5,3.1,"#e8ecf5");dot(0,4.5,2.2,"#fff");g.strokeStyle="#14203a";g.lineWidth=.8;g.beginPath();g.moveTo(0,4.5);g.lineTo(Math.cos(t/90)*1.7,4.5+Math.sin(t/90)*1.7);g.moveTo(0,4.5);g.lineTo(0,3);g.stroke()}
+    else if(held){g.rotate(s*.42);oval(0,5,3.7,6.5,cf)} // both flippers grip the handle
     else{g.rotate(-s*(.25+flap));oval(0,9,4,11,cf)}g.restore()}
   if(look.face==="headphones"){g.strokeStyle="#2b2f3d";g.lineWidth=3;g.beginPath();g.arc(0,-52,13.5,Math.PI,0);g.stroke()}
   dot(0,-52,12,cb);oval(0,-50,9,7,cv);
@@ -146,17 +155,8 @@ function penguin(t,ps,pt){ // y = 0 is the floor the drill touches
   if(u2){const n=u3?6:2;for(let k=0;k<n;k++){const ph=((t/(u3?420:760))+k/n)%1;if(u3){const a=-Math.PI/2+(k/n-.5)*3.6;g.globalAlpha=1-ph;drop(Math.cos(a)*(10+ph*20),-54+Math.sin(a)*(8+ph*16),1)}else{g.globalAlpha=1-ph*.8;drop(k?9.5:-9.5,-59+ph*15,.9)}}g.globalAlpha=1}
   if(u3){const b=Math.abs(Math.sin(t/110))*3;g.fillStyle="#d9453b";g.font="bold 20px 'IBM Plex Mono',monospace";g.textAlign="center";g.fillText("!!",26,-66-b);g.textAlign="left"}
   g.restore();
-  if(cheer||shrug)bubble(pt,hop)}
-const CHEER=()=>900+Math.max(0,react)*350,SAYS=["ok.","nice!","great!","WOW!","INSANE!!"];
-function bubble(pt,hop){
-  const txt=cheer0()?SAYS[Math.max(0,Math.min(4,react))]:"...",u=clamp(pt/200);if(!u)return;
-  g.save();g.translate(30,-62+hop*.5);g.scale(.6+.4*u,.6+.4*u);
-  g.font=`bold ${react>=3&&cheer0()?15:13}px 'IBM Plex Mono',monospace`;const w=g.measureText(txt).width+14;
-  g.fillStyle="#fff";g.strokeStyle="#14203a";g.lineWidth=2;g.beginPath();
-  if(g.roundRect)g.roundRect(0,-17,w,22,5);else g.rect(0,-17,w,22);g.fill();g.stroke();
-  g.beginPath();g.moveTo(6,5);g.lineTo(2,12);g.lineTo(14,5);g.closePath();g.fill();
-  g.fillStyle=cheer0()&&react>=3?"#a85a00":"#14203a";g.fillText(txt,7,-1);g.restore()}
-const cheer0=()=>pose==="cheer";
+  if(!held)drillArt(t,false)} // while he cheers, shrugs or panics, the drill stands in the ground by itself
+const CHEER=()=>900+Math.max(0,react)*350;
 const fx=(side,off,mid)=>mid+side*(48*Z+off*Math.max(0,mid-48*Z-30));
 function moon(x,y,r,ph,k=1){ // ph 0..7: new, waxing crescent, first quarter, waxing gibbous, full, waning gibbous, last quarter, waning crescent
   const lit=[0,.3,.5,.8,1,.8,.5,.3][ph];
@@ -235,11 +235,11 @@ function draw(t=0){
     if(!whole){const st=18*Z;for(let k=Math.ceil((Math.max(y0,-20)-y0)/st);y0+k*st<Math.min(y0+depth*S,H+20);k++){const y=y0+k*st;rect(mid-R,y,5,2,"rgba(255,255,255,.1)");rect(mid+R-5,y+(k%2?5:0),5,2,"rgba(255,255,255,.1)")}}}
   if(y0>-20&&y0<H+20){oval(mid,y0,R+5,6*(whole?1:Z),"rgba(8,14,30,.85)");oval(mid-R-20,y0+1,26,6,"#f4f9fd");oval(mid+R+20,y0+1,26,6,"#f4f9fd")}
   g.font="600 12px 'IBM Plex Mono',monospace";g.textBaseline="middle";
-  for(let m=0;m<=700;m+=(whole?100:50)){const y=Y(m);if(y<-10||y>H+10)continue;rect(0,y,12,1,"rgba(120,140,170,.9)");g.fillStyle=m>=250?"#eef4ff":"#1d3350";g.fillText(m+" m",16,y)}
+  for(let m=0;m<=700;m+=(whole?100:50)){const y=Y(m);if(y<-10||y>H+10)continue;rect(0,y,12,1,"rgba(120,140,170,.9)");g.fillStyle=m>=250?"#eef4ff":"#1d3350";g.fillText((m*KM).toLocaleString("en-US")+" m",16,y)}
   g.textAlign="right";marks.forEach((m,i)=>{const y=Y(m.at);if(m.pts&&m.at<=depth+.01&&y>-10&&y<H+10){rect(mid+R+3,y,10,2,"#f4c430");if(!whole||m.pts>=45){g.fillStyle=m.at>=250?"#ffe9a0":"#5a4200";g.fillText(`#${i+1}`,mid+R+32,y)}}});g.textAlign="left";
   // lamp light, then the penguin
   const lamp=Math.max(clamp((depth-100)/250)*.45,night?.55:tod!=="day"?.15:0)*(.92+.08*Math.sin(t/90));
-  if(lamp>.01&&!whole){const gl=g.createRadialGradient(mid,py-34*Z,16,mid,py-34*Z,(night?175:140)*Z);gl.addColorStop(0,`rgba(255,240,170,${lamp})`);gl.addColorStop(1,"rgba(255,240,170,0)");rect(mid-190*Z,py-230*Z,380*Z,380*Z,gl)}
+  if(lamp>.01&&!whole){const gl=g.createRadialGradient(mid,py-26*Z,16,mid,py-26*Z,(night?175:140)*Z);gl.addColorStop(0,`rgba(255,240,170,${lamp})`);gl.addColorStop(1,"rgba(255,240,170,0)");rect(mid-190*Z,py-220*Z,380*Z,380*Z,gl)}
   const pt=t-poseAt;
   if(whole){g.save();g.translate(mid,py);g.scale(.6,.6);penguin(t,"idle",0);g.restore()}else{g.save();g.translate(mid,py);g.scale(Z,Z);penguin(t,pose,pt);g.restore()}
   // chips, sparkles and shock rings, all relative to the penguin
@@ -249,12 +249,12 @@ function draw(t=0){
   glints=glints.filter(q=>t-q.t0<700);for(const q of glints){const k=(t-q.t0)/700;g.globalAlpha=1-k;star(q.x,q.y,10*(1-k)+4,k*3,"#fff7b0")}g.globalAlpha=1;
   // the deeper, the darker, with a lamp-lit circle around him
   if(!whole){const dk=clamp((depth-150)/450)*.8;
-    if(dk>.02){const vg=g.createRadialGradient(mid,py-30*Z,50*Z,mid,py-30*Z,Math.max(W,H)*.72);vg.addColorStop(0,"rgba(6,4,14,0)");vg.addColorStop(1,`rgba(6,4,14,${dk})`);rect(-10,-10,W+20,H+20,vg)}
+    if(dk>.02){const vg=g.createRadialGradient(mid,py-24*Z,50*Z,mid,py-24*Z,Math.max(W,H)*.72);vg.addColorStop(0,"rgba(6,4,14,0)");vg.addColorStop(1,`rgba(6,4,14,${dk})`);rect(-10,-10,W+20,H+20,vg)}
     const dm=clamp((depth-350)/150);if(dm>.02){g.globalAlpha=dm;for(let i=0;i<36;i++){const x=hs(i)*W+Math.sin(t/1300+i)*22,y=((hs(i+20)*H-t*(.01+hs(i+30)*.02))%H+H)%H;g.globalAlpha=dm*(.25+.25*Math.sin(t/500+i));rect(x,y,1.8,1.8,"#ffe9b0")}g.globalAlpha=1}}
   if(flash>.01){rect(-10,-10,W+20,H+20,`rgba(255,240,180,${flash*.55})`);flash*=.9}
   if(conf.length){conf=conf.filter(c=>c.y<H+20);for(const c of conf){c.x+=c.vx+Math.sin(c.y/30+c.rot);c.y+=c.vy;c.rot+=c.vr;g.save();g.translate(c.x,c.y);g.rotate(c.rot);rect(-c.w/2,-2,c.w,4,c.c);g.restore()}}
   g.restore();
-  tag.textContent=Math.round(depth)+" m"}
+  tag.textContent=(Math.round(depth*KM/5)*5).toLocaleString("en-US")+" m"}
 function fit(){ // follows the box, so a phone keyboard opening or closing is fine mid-dig
   const w=box.clientWidth,h=box.clientHeight,k=Math.min(devicePixelRatio||1,2);
   if(w!==W||h!==H){W=w;H=h;cv.width=w*k;cv.height=h*k}
@@ -263,7 +263,7 @@ function fit(){ // follows the box, so a phone keyboard opening or closing is fi
 function size(full){
   whole=full;shake=0;punch=0;flash=0;bits=[];stars=[];rings=[];conf=[];glints=[];box.hidden=false;tag.hidden=false;
   box.classList.toggle("full",full);W=H=0}
-function load(results){let at=0;marks=results.map(r=>({pts:r.pts,at:at+=r.pts}));return at}
+function load(results){let at=0;marks=results.map(r=>({pts:r.pts/KM,at:at+=r.pts/KM}));return at}
 function burst(n,colors,speed){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(.4+Math.random())*speed;stars.push({x:0,m:-45,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2.5,life:50+Math.random()*25,r:4+Math.random()*5,rot:Math.random()*6,c:colors[i%colors.length]})}}
 function arrive(a,now){
   anim=null;depth=a.to;tag.hidden=false;pose="cheer";poseAt=now;
@@ -290,13 +290,13 @@ return{
   reroll(){roll();Dig.redraw()},
   urge(level){urg=level;if(calm())Dig.redraw()},no(){noAt=performance.now();run()},
   equip(e){look={...e};Dig.redraw()},MOONS,
-  preview(ctx,w,h,lk,t=0){const sg=g,sl=look,sn=night,su=urg,k=h/118; // draws the penguin alone, for the shop
+  preview(ctx,w,h,lk,t=0){const sg=g,sl=look,sn=night,su=urg,k=h/98; // draws the penguin alone, for the shop
     g=ctx;look={...lk};night=false;urg=0;ctx.save();ctx.clearRect(0,0,w,h);ctx.translate(w/2,h-6*k);ctx.scale(k,k);try{penguin(t,"idle",0)}finally{ctx.restore();g=sg;look=sl;night=sn;urg=su}},
   overview(results){urg=0;depth=load(results);size(true);anim=null;pose="idle";sfx("stopAmbient");
     if(depth>=350&&!calm()){W=box.clientWidth;for(let i=0;i<140;i++)conf.push({x:Math.random()*W,y:-20-Math.random()*260,vx:(Math.random()-.5)*1.2,vy:1.5+Math.random()*2.5,rot:Math.random()*6,vr:(Math.random()-.5)*.3,w:6+Math.random()*6,c:["#f4c430","#d9453b","#7df9ff","#c792ff","#ffffff"][i%5]})}
     draw(performance.now());run()},
   go(results,done){
-    const to=load(results),gain=results.length?results[results.length-1].pts:0,from=to-gain,now=performance.now();
+    const to=load(results),gain=results.length?results[results.length-1].pts/KM:0,from=to-gain,now=performance.now();
     urg=0;depth=from;size(false);tag.hidden=true; // the number stays secret until he stops
     if(!gain){pose="shrug";react=-1;poseAt=now;sfx("miss");const fin=()=>{tag.hidden=false;done()};if(calm()){draw(now);fin()}else{run();setTimeout(fin,900)}return}
     if(calm()){depth=to;pose="cheer";react=TIERS.indexOf(gain);poseAt=now;draw(now);tag.hidden=false;sfx("arrive",TIERS.indexOf(gain));done();return}

@@ -8,7 +8,7 @@
 create table if not exists scores (
   player uuid not null,
   day int not null check (day between 0 and 1000),
-  meters int not null check (meters between 0 and 700),
+  meters int not null check (meters between 0 and 7000),
   created_at timestamptz not null default now()
 );
 -- hard mode scores (v4.0): one row per player, day and mode
@@ -19,6 +19,18 @@ do $$ begin
   end if;
   if not exists (select 1 from pg_constraint where conname = 'scores_pkey' and conrelid = 'public.scores'::regclass) then
     alter table scores add primary key (player, day, mode);
+  end if;
+end $$;
+
+-- v5.0: depth counts ten times as many meters (a full day is 7,000 m). Widen the limit and scale old scores once.
+create table if not exists migrations (name text primary key);
+alter table migrations enable row level security;
+do $$ begin
+  if not exists (select 1 from migrations where name = 'v5-meters-x10') then
+    alter table scores drop constraint if exists scores_meters_check;
+    update scores set meters = meters * 10 where meters <= 700;
+    alter table scores add constraint scores_meters_check check (meters between 0 and 7000);
+    insert into migrations(name) values ('v5-meters-x10');
   end if;
 end $$;
 
@@ -111,7 +123,7 @@ drop function if exists overall_rank(uuid);
 create or replace function submit_score(p_player uuid, p_day int, p_meters int, p_mode text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if p_player is null or p_day is null or p_meters is null or p_day not between 0 and game_day() + 1 or p_meters not between 0 and 700 or p_meters % 5 <> 0 then return; end if;
+  if p_player is null or p_day is null or p_meters is null or p_day not between 0 and game_day() + 1 or p_meters not between 0 and 7000 or p_meters % 50 <> 0 then return; end if;
   if (select count(*) from scores where player = p_player and created_at > now() - interval '1 hour') >= 40 then return; end if;
   if (select count(*) from scores where created_at > now() - interval '1 minute') >= 600 then return; end if;
   insert into scores(player, day, meters, mode) values (p_player, p_day, p_meters, case when p_mode = 'hard' then 'hard' else 'normal' end) on conflict do nothing;
