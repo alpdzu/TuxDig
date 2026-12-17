@@ -332,5 +332,6 @@ $("fbsend").onclick=async()=>{
 setInterval(()=>{if(!$("home").hidden){if(playable()!==shownDay)home();else renderNote()}},20000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncClock().then(()=>{if(!$("home").hidden)home()})});
 try{Shop.init()}catch{}
+try{const sl=document.querySelector("h1>span:not(.beta)");if(sl)sl.addEventListener("click",()=>Ach.grant("slash"))}catch{}
 home();
 syncClock().then(()=>{if(!$("home").hidden)home()});

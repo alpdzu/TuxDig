@@ -306,6 +306,7 @@ insert into ach_values(id, pts) values
   ('look', 10),
   ('theme', 10),
   ('top', 75),
+  ('slash', 40),
   ('trophy', 40)
 on conflict (id) do update set pts = excluded.pts;
 insert into shop_items(id, cost) values

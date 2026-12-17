@@ -82,6 +82,7 @@ const DEFS=[
  {id:"look",ic:"UI",n:"Interior design",d:"Change the look of the menu in the shop.",r:1},
  {id:"theme",ic:"Aa",n:"Light switch",d:"Switch the theme from the menu.",r:1},
  {id:"top",ic:"10%",n:"Top of the tree",d:"Land in the top 10% on a day with at least 10 players.",r:4},
+ {id:"slash",ic:"/",n:"Forward slash",d:"You found a secret.",r:3,secret:true},
  {id:"trophy",ic:"\u2605",n:"Trophy case",d:"Unlock 10 other achievements.",r:3}
 ];
 const PTS_R=[0,10,20,40,75,150],pts=x=>PTS_R[x.r]||0; // what an achievement is worth in the shop
@@ -113,8 +114,9 @@ function render(grid,fill,label){
     const on=!!v[a.id],c=el("div","ach"+(on?" on":"")),txt=el("div");
     c.style.setProperty("--rc",`var(--t${a.r})`);
     const st=on?"Unlocked "+new Date(v[a.id]).toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"}):"Locked";
-    txt.append(el("b","",a.n),el("p","",a.d),el("small","",st+" \u00b7 "+pts(a)+" pts"));
-    c.append(icon(a),txt);return c}));
+    const hide=a.secret&&!on;
+    txt.append(el("b","",hide?"Secret achievement":a.n),el("p","",hide?"Keep exploring.":a.d),el("small","",st+" \u00b7 "+pts(a)+" pts"));
+    c.append(icon(hide?{ic:"?"}:a),txt);return c}));
   fill.style.width=Math.round(100*n/DEFS.length)+"%";label.textContent=`${n} of ${DEFS.length}`}
 const has=id=>!!load()[id],ids=()=>Object.keys(load()).filter(k=>BY[k]);
 function merge(list){const v=load();let n=0;for(const id of list)if(BY[id]&&!v[id]){v[id]=Date.now();n++}if(n)put(v);return n}
