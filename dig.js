@@ -3,8 +3,14 @@ const Dig=(()=>{
 const box=document.getElementById("scene"),cv=box.querySelector("canvas"),tag=box.querySelector("#depth"),g=cv.getContext("2d");
 let depth=0,marks=[],raf=0,whole=false,W=0,H=0,S=3,Z=1,shake=0,punch=0,flash=0;
 let bits=[],stars=[],rings=[],conf=[],glints=[],anim=null,pose="idle",poseAt=0,react=0,lastDepthSound=0;
-const forced=new URLSearchParams(location.search).get("time"),roll=()=>forced?forced==="night":Math.random()<.5;
-let night=roll(); // each new dig session is sunny or night, 50/50
+// Weather: a run (a day's seven prompts) is sunny or night, 50/50. At night the northern lights show up now and then.
+// wx can be changed from the /test page, or with ?time=day|night and ?aurora=1 on the address.
+const qs=new URLSearchParams(location.search),AURORA=.12,SNOW=[0,70,220];
+const wx={time:qs.get("time")||"random",aurora:qs.get("aurora")==="1"?"on":"auto",snow:1};
+let night=false,aurora=false;
+function roll(){night=wx.time==="night"||(wx.time==="random"&&(wx.aurora==="on"||Math.random()<.5));
+  aurora=night&&(wx.aurora==="on"||(wx.aurora==="auto"&&Math.random()<AURORA))}
+roll();
 const TIERS=[10,25,45,70,100];
 const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sfx=(f,...a)=>{try{window.Sfx&&window.Sfx[f](...a)}catch{}};
@@ -100,10 +106,10 @@ function draw(t=0){
     if(!whole&&y0>40&&night){
       for(let i=0;i<55;i++){g.globalAlpha=.35+.65*Math.abs(Math.sin(t/520+i*1.9));rect(hs(i)*W,hs(i+300)*y0*.72,1.7,1.7,"#fff")}g.globalAlpha=1;
       g.globalAlpha=.16;dot(W-52,y0*.3,34,"#fff7d6");g.globalAlpha=1;dot(W-52,y0*.3,17,"#fff7d6");
-      g.save();g.beginPath();g.rect(0,0,W,y0);g.clip();g.lineJoin="round";
+      if(aurora){g.save();g.beginPath();g.rect(0,0,W,y0);g.clip();g.lineJoin="round";
       ["90,255,190","150,120,255","80,220,255"].forEach((col,r)=>{for(const [lw,a] of[[34,.07],[16,.1],[5,.16]]){g.strokeStyle=`rgba(${col},${a})`;g.lineWidth=lw;g.beginPath();
         for(let x=-10;x<=W+10;x+=12){const y=y0*(.2+.1*r)+Math.sin(x/(110+r*30)+t/(1700+r*500)+r*2)*(14+r*5)+Math.sin(x/37+t/900)*3;x===-10?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}});
-      g.restore()}
+      g.restore()}}
     if(!whole&&y0>40&&!night){
       const sx=W-60,sy=y0*.28;g.globalAlpha=.18;dot(sx,sy,58,"#fff6c0");g.globalAlpha=.3;dot(sx,sy,38,"#fff2a0");g.globalAlpha=1;dot(sx,sy,22,"#ffe45c");
       g.globalAlpha=.9;for(let i=0;i<4;i++){const cx=((hs(i+60)*W+t*(.004+i*.0015))%(W+160))-80,cy=y0*(.18+hs(i+70)*.4),sc=.8+hs(i+80)*.7;
@@ -111,7 +117,7 @@ function draw(t=0){
     poly(night?"#34497f":"#7fa4d4",-10,y0,W*.1,y0-60,W*.28,y0-20,W*.45,y0-78,W*.62,y0-26,W*.8,y0-64,W+10,y0);
     poly("#eaf3fb",-10,y0,W*.18,y0-34,W*.36,y0);poly("#dbe9f6",W*.62,y0,W*.8,y0-26,W+10,y0);
     if(!whole){igloo(W*.14,y0);
-      if(y0>10){const hg=y0-3;for(let i=0;i<70;i++){const y=(hs(i)*hg+t*(.03+hs(i+9)*.04))%hg;g.globalAlpha=.9*clamp(1-depth/80);const sz=1.4+hs(i+2)*1.8;rect(hs(i+5)*W+Math.sin(t/800+i)*10,y,sz,sz,"#fff")}g.globalAlpha=1}}}
+      if(y0>10){const hg=y0-3;for(let i=0;i<SNOW[wx.snow];i++){const y=(hs(i)*hg+t*(.03+hs(i+9)*.04)*(wx.snow>1?1.5:1))%hg;g.globalAlpha=.9*clamp(1-depth/80);const sz=1.4+hs(i+2)*1.8;rect(hs(i+5)*W+Math.sin(t/800+i)*10,y,sz,sz,"#fff")}g.globalAlpha=1}}}
   // the ground, from snow down to the cave
   const earth=g.createLinearGradient(0,y0,0,Y(700));
   [[0,"#f2f8fc"],[.08,"#e0eff9"],[.1,"#a9d8ee"],[.34,"#8cc6e4"],[.36,"#4f8fbf"],[.62,"#3d73a3"],[.645,"#2a2340"],[1,"#120e1a"]].forEach(([s,c])=>earth.addColorStop(s,c));
@@ -184,7 +190,10 @@ function loop(now){raf=0;if(box.hidden)return;update(now);draw(now);if(!calm())r
 function run(){if(raf||box.hidden||calm())return;raf=requestAnimationFrame(loop)}
 return{
   hide(){cancelAnimationFrame(raf);raf=0;box.hidden=true;anim=null;sfx("stopAmbient")},
-  show(results){night=roll();depth=load(results);size(false);anim=null;pose="idle";draw(performance.now());run();sfx("ambient",depth)},
+  show(results){if(!results.length)roll();depth=load(results);size(false);anim=null;pose="idle";draw(performance.now());run();sfx("ambient",depth);
+    if(aurora)setTimeout(()=>{try{Ach.grant("aurora")}catch{}},1500)},
+  weather(p){if(p){Object.assign(wx,p);if("time" in p||"aurora" in p)roll();Dig.redraw()}return{...wx,night,aurora}},
+  reroll(){roll();Dig.redraw()},
   overview(results){depth=load(results);size(true);anim=null;pose="idle";sfx("stopAmbient");
     if(depth>=350&&!calm()){W=box.clientWidth;for(let i=0;i<140;i++)conf.push({x:Math.random()*W,y:-20-Math.random()*260,vx:(Math.random()-.5)*1.2,vy:1.5+Math.random()*2.5,rot:Math.random()*6,vr:(Math.random()-.5)*.3,w:6+Math.random()*6,c:["#f4c430","#d9453b","#7df9ff","#c792ff","#ffffff"][i%5]})}
     draw(performance.now());run()},

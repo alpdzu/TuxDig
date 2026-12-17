@@ -2,7 +2,7 @@
 // Every call fails quietly: the game works the same without it. Leave the keys in config.js empty to turn it off.
 const Api=(()=>{
   const C=window.DEEPROOT||{},url=String(C.supabaseUrl||"").replace(/\/+$/,""),key=String(C.supabaseKey||"");
-  const on=!!(url&&key);
+  const on=!!(url&&key)&&!window.TUXTEST; // the /test page never sends scores or suggestions
   let pid=null;
   function player(){
     if(pid)return pid;

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>tuxdig test</title>
+<style>body{font:14px ui-monospace,Menlo,Consolas,monospace;padding:2rem;background:#101729;color:#e8ecf7}</style>
+</head>
+<body>
+Loading the test page...
+<script>
+// The test page is the real game page with the admin panel added.
+// It loads ../index.html, so it always matches the live game and needs no updating.
+window.TUXTEST=true;
+fetch("../index.html",{cache:"no-store"}).then(r=>r.text()).then(t=>{
+  t=t.replace("<head>",'<head><base href="../"><meta name="robots" content="noindex">')
+     .replace("</body>",'<script src="test/panel.js?t='+Date.now()+'"><\/script></body>');
+  document.open();document.write(t);document.close();
+}).catch(()=>{document.body.textContent="Could not load the game."});
+</script>
+</body>
+</html>

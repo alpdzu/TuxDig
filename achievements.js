@@ -3,7 +3,7 @@
 // test(S) works from saved days, so it also unlocks achievements for days played before this feature existed.
 // Achievements with no test are unlocked by an event in the game, through Ach.grant(id).
 const Ach=(()=>{
-const KEY="tuxdig.ach",mem={};
+const KEY=window.TUXTEST?"tuxdig.test.ach":"tuxdig.ach",mem={};
 const hits=(x,min)=>x.r.filter(y=>y.hit&&y.hit.tier>=min).length;
 const DEFS=[
  {id:"hello",ic:">_",n:"Hello, world",d:"Finish your first day.",r:1,test:S=>S.days.length>=1},
@@ -14,6 +14,7 @@ const DEFS=[
  {id:"notfound",ic:"404",n:"Command not found",d:"Try five wrong answers on one prompt.",r:2},
  {id:"cat",ic:"cat",n:"Show and tell",d:"Copy your result to share it.",r:1},
  {id:"pr",ic:"PR",n:"Contributor",d:"Send a suggested answer from the menu.",r:2},
+ {id:"aurora",ic:"~~",n:"Northern lights",d:"See the aurora light up the night sky while you dig. It only shows up now and then.",r:4},
  {id:"night",ic:"zZ",n:"Night shift",d:"Answer a prompt between 2 and 5 am, your time.",r:2},
  {id:"stable",ic:"LTS",n:"Stable branch",d:"Finish a day using only preinstalled answers.",r:2,test:S=>S.days.some(x=>x.r.every(y=>y.hit&&y.hit.tier===0))},
  {id:"aur",ic:"AUR",n:"AUR regular",d:"Find an answer from the AUR tier.",r:3,test:S=>S.st.rare&&S.st.rare.tier>=2},

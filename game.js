@@ -26,14 +26,14 @@ function suggest(p,raw){ // closest listed answer, only if exactly one is one ty
   return hits.size===1?[...hits.values()][0]:null}
 const CFG=window.DEEPROOT||{},[LY,LM,LD]=(CFG.launch||"2026-12-13").split("-").map(Number),FIRST=Date.UTC(LY,LM-1,LD); // day 1
 $("ver").textContent="v"+(CFG.version||"1.0");
-const UNLOCK_ALL=!!CFG.unlockAll;
+const TEST=!!window.TUXTEST,UNLOCK_ALL=!!CFG.unlockAll||TEST,SK=TEST?"tuxdig.test.day":"deeproot.linux.day"; // /test: every day open, replay as often as you like, nothing touches real progress
 let skew=0; // server time minus this device's clock, so a changed device clock cannot unlock days
 const nowMs=()=>Date.now()+skew;
 function today(){if(UNLOCK_ALL)return DAYS.length-1;return Math.max(0,Math.floor((nowMs()-FIRST)/864e5))} // every day starts at midnight UTC, for everyone
 const playable=()=>Math.min(today(),DAYS.length-1);
 async function syncClock(){try{const t0=Date.now(),r=await fetch(location.href.split("#")[0],{method:"HEAD",cache:"no-store"}),t1=Date.now(),d=Date.parse(r.headers.get("date")||"");if(d)skew=d+(t1-t0)/2-t1}catch{}}
 const mem={};
-const store={get(d){try{return JSON.parse(localStorage.getItem("deeproot.linux.day"+d))||mem[d]||null}catch{return mem[d]||null}},set(d,v){mem[d]=v;try{localStorage.setItem("deeproot.linux.day"+d,JSON.stringify(v))}catch{}}};
+const store={get(d){try{return JSON.parse(localStorage.getItem(SK+d))||mem[d]||null}catch{return mem[d]||null}},set(d,v){mem[d]=v;try{localStorage.setItem(SK+d,JSON.stringify(v))}catch{}}};
 let run,day,i,results,deadline,timer,label,doneAt,shownDay=-1;
 function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach"].forEach(s=>$(s).hidden=s!==id)}
 const total=r=>r.reduce((s,x)=>s+x.pts,0);
@@ -80,7 +80,7 @@ function home(){clearInterval(timer);show("home");Dig.hide();$("logbox").hidden=
 $("olderbtn").onclick=()=>{const open=$("older").hidden;$("older").hidden=!open;$("olderbtn").setAttribute("aria-expanded",String(open));$("olderbtn").textContent=open?"Hide older days":"Play older days"};
 function save(){store.set(day,{results,deadline,doneAt})}
 function start(d){
-  if(d>today()&&!UNLOCK_ALL)return;day=d;run=DAYS[d];const s=store.get(d);results=s?s.results.slice():[];deadline=s?s.deadline:0;doneAt=s?s.doneAt:undefined;label=`day ${d+1}`;
+  if(d>today()&&!UNLOCK_ALL)return;day=d;run=DAYS[d];const s=TEST?null:store.get(d);results=s?s.results.slice():[];deadline=s?s.deadline:0;doneAt=s?s.doneAt:undefined;label=`day ${d+1}`;
   $("log").innerHTML="";$("logbox").hidden=true;results.forEach((r,k)=>logLine(k,r));
   i=results.length;if(i===N)end();else ask()}
 function logLine(k,{hit,pts}){
@@ -219,7 +219,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("leave").hidden)
 $("skip").onclick=()=>{quiet();Ach.grant("sigint");finish(null)};
 $("next").onclick=()=>{if(++i<N)ask();else end()};
 $("again").onclick=home;
-if($("reset"))$("reset").onclick=()=>{const d=Math.min(today(),DAYS.length-1);delete mem[d];try{localStorage.removeItem("deeproot.linux.day"+d)}catch{}home()};
+if($("reset"))$("reset").onclick=()=>{const d=Math.min(today(),DAYS.length-1);delete mem[d];try{localStorage.removeItem(SK+d)}catch{}home()};
 function shareCanvas(){
   const sum=total(results),st=stats(),css=getComputedStyle(document.documentElement),v=n=>css.getPropertyValue(n).trim(),W=1080,H=1480,c=document.createElement("canvas");c.width=W;c.height=H;
   const g=c.getContext("2d"),M="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace",bg=v("--bg")||"#101729",fg=v("--fg")||"#e8ecf7",dim=v("--dim")||"#9aa5c0",pan=v("--panel")||"#18213a",line=v("--line")||"#2e3a5c",acc=v("--accent")||"#8ea6ff";
