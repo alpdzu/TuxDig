@@ -147,6 +147,20 @@ body.playing #toasts{bottom:calc(var(--clear,90px) + 12px)}
 .toast.out{opacity:0;transform:translateX(24px)}
 @keyframes tin{from{opacity:0;transform:translateX(32px)}}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}.achbar i{transition:none}}
+#hl{display:flex;flex-direction:column;gap:2px}
+.rows{display:flex;flex-direction:column;gap:6px}
+.qrow{background:var(--panel);border:1px solid var(--line);border-radius:3px;min-width:0}
+.qrow>button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;padding:10px 12px}
+.qrow>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.qn{grid-row:1/4;grid-column:1;font:700 14px var(--mono);color:var(--dim);width:1.4em}
+.qa{font:700 15px var(--mono);overflow-wrap:anywhere}
+.qa.miss{color:var(--bad)}
+.qm{font:700 15px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.qt{grid-column:2/4;font:400 12px var(--mono);color:var(--dim)}
+.qbar{grid-column:2/4;height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:4px}
+.qbar i{display:block;height:100%;background:var(--rc,var(--line))}
+.qmore{padding:0 12px 10px 38px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--dim)}
+.qmore p{margin:0}
 #leave{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,12,24,.72)}
 #leave .box{max-width:380px;width:100%;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:14px}
 #leave h3{margin:0;font:700 17px var(--mono)}#leave p{margin:0;font-size:15px}
@@ -227,8 +241,11 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 
 <section id="end" hidden>
   <div><h3>Depth reached, out of 700 m</h3><div class="score" id="total"></div><p class="tier" id="rank"></p><div class="small" id="lines"></div></div>
+  <div id="hl" class="small"></div>
+  <div class="rows" id="rows"></div>
+  <p class="small">Copy result is spoiler-free and safe to post. Copy with answers lists what you found.</p>
   <pre id="share"></pre>
-  <div class="row"><button class="main" id="copy">Copy result</button><button id="shareb" type="button" hidden>Share</button><button id="again">Back to start</button></div>
+  <div class="row"><button class="main" id="copy">Copy result</button><button id="copyfull" type="button">Copy with answers</button><button id="shareb" type="button" hidden>Share</button><button id="again">Back to start</button></div>
   <p class="small" id="nextday"></p>
 </section>
 
@@ -266,14 +283,14 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
 </main>
 <div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p>Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
-<script src="config.js?v=2.4"></script>
-<script src="data.js?v=2.4"></script>
-<script src="days.js?v=2.4"></script>
-<script src="sfx.js?v=2.4"></script>
-<script src="dig.js?v=2.4"></script>
-<script src="api.js?v=2.4"></script>
-<script src="achievements.js?v=2.4"></script>
-<script src="game.js?v=2.4"></script>
+<script src="config.js?v=2.5"></script>
+<script src="data.js?v=2.5"></script>
+<script src="days.js?v=2.5"></script>
+<script src="sfx.js?v=2.5"></script>
+<script src="dig.js?v=2.5"></script>
+<script src="api.js?v=2.5"></script>
+<script src="achievements.js?v=2.5"></script>
+<script src="game.js?v=2.5"></script>
 
 </body>
 </html>

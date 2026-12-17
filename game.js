@@ -88,7 +88,7 @@ function tick(){
   $("fuse").classList.toggle("low",left<6000);$("clock").classList.toggle("low",left<6000);$("clock").style.setProperty("--p",left/(SECS*10));$("clock").textContent=sec;
   if(sec!==lastSec){lastSec=sec;if(sec<=5&&sec>0&&!busy)Sfx.tick(sec)}if(!left)finish(null)}
 function finish(hit){
-  clearInterval(timer);quiet();const left=Math.max(0,deadline-Date.now()),p=run[i],pts=hit?PTS[hit.tier]:0;results.push({hit,pts});deadline=0;if(results.length===N&&doneAt===undefined)doneAt=today();save();
+  clearInterval(timer);quiet();const left=Math.max(0,deadline-Date.now()),p=run[i],pts=hit?PTS[hit.tier]:0;results.push(hit?{hit,pts,s:Math.round((SECS*1000-left)/100)/10}:{hit,pts});deadline=0;if(results.length===N&&doneAt===undefined)doneAt=today();save();
   $("a").blur();show("reveal");
   $("rq").textContent=p.q;$("dug").hidden=true;$("next").hidden=true;
   $("digging").hidden=false;{const c=document.querySelector("#reveal .card");c.style.boxShadow="";c.style.borderColor=""}$("digging").textContent=hit?`${hit.name}! Digging…`:"";
@@ -117,11 +117,36 @@ function renderEnd(){
   if(lb.all&&lb.all.total>=10)L.push(`Across every day you are in the top ${pct(lb.all)}% of all players.`);
   $("lines").replaceChildren(...L.map(t=>{const p=document.createElement("p");p.textContent=t;return p}));
   $("share").textContent=shareText()}
+const short=s=>s.replace(/\s+/g," ");
+function fullText(){
+  const sum=total(results);
+  return[`\ud83d\udc27 TuxDig \u00b7 Day ${day+1} (spoilers)`,`\u26cf\ufe0f ${sum} m deep \u00b7 ${rankOf(sum)}`,...results.map((r,k)=>`${k+1} ${r.hit?SQ[r.hit.tier]:MISS} ${r.hit?`${r.hit.name} \u00b7 ${r.pts} m`:"no answer"}`),"tuxdig.com"].join("\n")}
+function renderRows(){
+  const prompts=DAYS[day],hl=[],hits=results.map((r,k)=>({r,k})).filter(x=>x.r.hit);
+  if(hits.length){const d=hits.reduce((a,b)=>b.r.hit.tier>a.r.hit.tier?b:a);hl.push(`Deepest find: ${d.r.hit.name} (+${d.r.pts} m) on prompt ${d.k+1}.`);
+    const timed=hits.filter(x=>x.r.s!==undefined);if(timed.length){const f=timed.reduce((a,b)=>b.r.s<a.r.s?b:a);hl.push(`Quickest answer: ${f.r.s} s on prompt ${f.k+1}.`)}}
+  const miss=results.length-hits.length;hl.push(miss?`Missed ${miss} of ${results.length} prompts.`:`No misses. All ${results.length} prompts answered.`);
+  $("hl").replaceChildren(...hl.map(t=>{const p=document.createElement("div");p.textContent=t;return p}));
+  $("rows").replaceChildren(...results.map((r,k)=>{
+    const p=prompts[k],row=document.createElement("div"),btn=document.createElement("button"),n=document.createElement("span"),a=document.createElement("span"),m=document.createElement("span"),t=document.createElement("span"),bar=document.createElement("span"),fill=document.createElement("i"),more=document.createElement("div");
+    row.className="qrow";btn.type="button";btn.setAttribute("aria-expanded","false");
+    n.className="qn";n.textContent=k+1;a.className="qa"+(r.hit?"":" miss");a.textContent=r.hit?r.hit.name:"No answer";
+    m.className="qm";m.textContent=`+${r.pts} m`;t.className="qt";t.textContent=r.hit?TIER[r.hit.tier]+(r.s!==undefined?` \u00b7 ${r.s} s`:""):"ran out of time or skipped";
+    bar.className="qbar";if(r.hit)btn.style.setProperty("--rc",`var(--t${r.hit.tier+1})`);fill.style.width=r.pts+"%";bar.append(fill);
+    if(r.hit){a.style.color=`var(--t${r.hit.tier+1})`}
+    btn.append(n,a,m,t,bar);
+    more.className="qmore";more.hidden=true;
+    const q=document.createElement("p");q.textContent=short(p.q);
+    const deeper=[...p.t[4].split(";"),...p.t[3].split(";")].map(e=>e.split("|")[0]).filter(x=>!r.hit||x!==r.hit.name).slice(0,6);
+    const d=document.createElement("p");d.textContent=(r.hit&&r.hit.tier>=4?"You found one of the deepest answers. Others at this depth: ":"Deeper answers you could have given: ")+deeper.join(", ");
+    more.append(q,d);
+    btn.onclick=()=>{const open=more.hidden;more.hidden=!open;btn.setAttribute("aria-expanded",String(open))};
+    row.append(btn,more);return row}))}
 function end(){
   const sum=total(results),d=day;show("end");Dig.overview(results);$("hud").textContent=label;lb={day:null,all:null};
   countUp($("total"),sum,v=>v+" m",1400);Sfx.fanfare(sum);
   $("rank").textContent="Rank: "+rankOf(sum);
-  renderEnd();$("copy").textContent="Copy result";$("shareb").hidden=!navigator.share;
+  renderEnd();renderRows();$("logbox").hidden=true;$("copy").textContent="Copy result";$("copyfull").textContent="Copy with answers";$("shareb").hidden=!navigator.share;
   const t=today(),last=DAYS.length-1;$("nextday").textContent=t>=last&&!UNLOCK_ALL?"New days are coming soon.":`Day ${t+2} unlocks at midnight UTC.`;
   if(Api.on)Api.submitScore(d,sum).then(()=>Promise.all([Api.dayRank(d,sum),Api.overallRank()])).then(([a,b])=>{if(day!==d||$("end").hidden)return;lb={day:a,all:b};renderEnd();if(a&&a.total>=10&&pct(a)<=10)Ach.grant("top")})}
 let busy=null; // AbortController while Claude is checking
@@ -188,8 +213,10 @@ $("next").onclick=()=>{if(++i<N)ask();else end()};
 $("again").onclick=home;
 if($("reset"))$("reset").onclick=()=>{const d=Math.min(today(),DAYS.length-1);delete mem[d];try{localStorage.removeItem("deeproot.linux.day"+d)}catch{}home()};
 $("shareb").onclick=()=>{try{navigator.share({text:$("share").textContent})}catch{}};
-$("copy").onclick=()=>{const fail=()=>{getSelection().selectAllChildren($("share"));$("copy").textContent="Selected, now copy it"};
-  try{navigator.clipboard.writeText($("share").textContent).then(()=>{$("copy").textContent="Copied";Ach.grant("cat")},fail)}catch{fail()}};
+function doCopy(text,btn,label){const fail=()=>{$("share").textContent=text;getSelection().selectAllChildren($("share"));btn.textContent="Selected, now copy it"};
+  try{navigator.clipboard.writeText(text).then(()=>{btn.textContent="Copied";Ach.grant("cat");setTimeout(()=>{btn.textContent=label},2200)},fail)}catch{fail()}}
+$("copy").onclick=()=>{$("share").textContent=shareText();doCopy($("share").textContent,$("copy"),"Copy result")};
+$("copyfull").onclick=()=>doCopy(fullText(),$("copyfull"),"Copy with answers");
 $("a").addEventListener("input",e=>Sfx.key(e.inputType==="deleteContentBackward"));
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!=="snd"&&!b.disabled)Sfx.click()});
 function sndLabel(){const m=Sfx.muted();$("snd").textContent=m?"Sound off":"Sound on";$("snd").setAttribute("aria-pressed",String(!m))}
