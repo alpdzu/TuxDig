@@ -91,6 +91,28 @@ function hat(kind,t){
     g.fillStyle="#f4c430";g.beginPath();g.arc(0,-57,13,Math.PI,0);g.fill();rect(-15,-58,30,3,"#d9a912");
     g.globalAlpha=night?.5:.3;dot(0,-64,(night?15:9)*(1+Math.sin(t/160)*.15),"#fff2a0");g.globalAlpha=1;dot(0,-64,night?5.5:4,"#fff6c2")}}
 // The ice layer (the top 450 scene units): snow bands, a moving sheen, trapped bubbles, crystal clusters, glowing cracks and a frozen penguin.
+// Below 450 scene units (4,500 m): rock strata, glowing mushrooms, a buried server rack and a few lava veins near the bottom.
+function deepLayer(t,Y){
+  const top=Y(450),bot=Y(700),sc=whole?.55:Z;if(bot<-40||top>H+40)return;
+  const a=Math.max(top,-10),b=Math.min(bot+20,H+10);
+  g.save();g.beginPath();g.rect(0,a,W,b-a);g.clip();
+  for(let k=0;k<11;k++){const m=462+k*22+hs(k+900)*10,y=Y(m);if(y<-20||y>H+20)continue;
+    g.strokeStyle=m>620?"rgba(170,80,50,.16)":"rgba(130,100,180,.13)";g.lineWidth=(2+hs(k+920)*4)*sc;g.beginPath();
+    for(let x=-10;x<=W+10;x+=16){const yy=y+Math.sin(x/(90+k*11)+k*2.1)*6*sc;x===-10?g.moveTo(x,yy):g.lineTo(x,yy)}g.stroke()}
+  {const y0=Y(630),y1=Y(700);if(y1>0&&y0<H){const wg=g.createLinearGradient(0,y0,0,y1);wg.addColorStop(0,"rgba(255,90,30,0)");wg.addColorStop(1,"rgba(255,90,30,.2)");rect(0,y0,W,y1-y0+20,wg)}}
+  for(let i=0;i<8;i++){const m=625+hs(i+950)*70,y=Y(m);if(y<-60||y>H+60)continue;let x=hs(i+970)*W,yy=y;const pts=[[x,yy]];
+    for(let k=0;k<5;k++){x+=(hs(i*9+k+990)-.5)*40*sc;yy+=(4+hs(i*9+k+1010)*12)*sc;pts.push([x,yy])}
+    const tw=.65+.35*Math.sin(t/520+i*1.7);g.lineCap="round";
+    for(const [lw,col] of [[8*sc,`rgba(255,100,30,${.16*tw})`],[1.8*sc,`rgba(255,190,90,${.9*tw})`]]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();pts.forEach(([px,py],j)=>j?g.lineTo(px,py):g.moveTo(px,py));g.stroke()}g.lineCap="butt"}
+  for(let i=0;i<8;i++){const y=Y(478+hs(i+1100)*150);if(y<-40||y>H+40)continue;const x=hs(i+1120)*W,h=(7+hs(i+1140)*7)*sc,cr=(5+hs(i+1160)*4)*sc,col=i%2?"#7df9ff":"#ff8fd1",p=.6+.4*Math.sin(t/700+i*1.9);
+    const gl=g.createRadialGradient(x,y-h,1,x,y-h,cr*3.2);gl.addColorStop(0,col);gl.addColorStop(1,"rgba(0,0,0,0)");g.globalAlpha=.32*p;g.fillStyle=gl;g.fillRect(x-cr*3.2,y-h-cr*3.2,cr*6.4,cr*6.4);g.globalAlpha=1;
+    rect(x-1.2*sc,y-h,2.4*sc,h,"#d9cfe8");g.fillStyle=col;g.globalAlpha=.55+.4*p;g.beginPath();g.ellipse(x,y-h,cr,cr*.7,0,Math.PI,0);g.fill();g.globalAlpha=1;dot(x-cr*.4,y-h-cr*.3,Math.max(.6,cr*.15),"#fff")}
+  {const y=Y(565);if(y>-70&&y<H+70){const x=W*.82,w=26*sc,h=40*sc;g.save();g.translate(x,y);g.rotate(.14);
+    rect(-w/2,-h/2,w,h,"#2a2f3b");rect(-w/2,-h/2,w,2*sc,"#454d5f");rect(-w/2,h/2-2*sc,w,2*sc,"#454d5f");
+    for(let r=0;r<5;r++){const yy=-h/2+(5+r*7)*sc;rect(-w/2+3*sc,yy,w-6*sc,5*sc,"#1a1e28");
+      for(let c=0;c<3;c++){const on=Math.sin(t/(300+r*70+c*110)+r*c)>(c?.2:-.6);dot(-w/2+(6+c*4)*sc,yy+2.5*sc,1*sc+.3,on?(c===1?"#ffb84a":"#5cff8a"):"#3a4150")}}
+    g.globalAlpha=.5;rect(-w/2-1,h/2-3*sc,w+2,5*sc,"#6b5b4a");g.restore()}}
+  g.restore()}
 function iceLayer(t,Y,mid,y0){
   const top=Y(0),bot=Y(450),sc=whole?.55:Z;if(bot<-40||top>H+40)return;
   const a=Math.max(top,-10),b=Math.min(bot,H+10);
@@ -250,6 +272,7 @@ function draw(t=0){
   for(let x=-10;x<W+10;x+=22){const y=Y(450);if(y<-60||y>H+10)break;const k=x/22,h=(16+hs(k+9)*36)*(whole?.6:Z),w=(7+hs(k+3)*5)*(whole?.6:Z);
     poly("#4f8fbf",x,y-2,x+w*2,y-2,x+w,y+h);g.globalAlpha=.4;poly("#bfe9ff",x+w*.35,y-2,x+w*.95,y-2,x+w,y+h*.75);g.globalAlpha=1;
     if(h>34*(whole?.6:Z)){const gl=.5+.5*Math.sin(t/500+k*1.9);g.globalAlpha=gl*.9;star(x+w,y+h,4*(whole?.6:Z),0,"#e8fbff");g.globalAlpha=1}}
+  deepLayer(t,Y);
   for(const [m,side,off] of FOSSILS){const y=Y(m);if(y>-20&&y<H+20){g.save();g.translate(fx(side,off,mid),y);g.scale(whole?.55:Z,whole?.55:Z);g.rotate(side*.3);fish();g.restore()}}
   if(!whole)for(let i=0;i<26;i++){const y=Y(470+hs(i)*225);if(y<-40||y>H+40)continue;const side=hs(i+70)<.5?-1:1;
     crystal(mid+side*(R+30+hs(i+50)*Math.max(10,W/2-R-50)),y,5+hs(i+9)*6,["#7df9ff","#c792ff","#ff8fd1"][i%3],.5+.5*Math.sin(t/600+i*1.7))}
