@@ -117,7 +117,7 @@ function penguin(t,ps,pt){ // y = 0 is the floor the drill touches
     if(cheer){g.beginPath();g.arc(x,-51,2.4,Math.PI,0);g.stroke();dot(s*8,-48,2.2,"rgba(255,120,120,.5)")}
     else if(blink){g.beginPath();g.moveTo(x-2.5,-52);g.lineTo(x+2.5,-52);g.stroke()}
     else if(dig){g.beginPath();g.moveTo(x-s*2,-54.5);g.lineTo(x+s*2,-52);g.lineTo(x-s*2,-49.5);g.stroke()}
-    else if(u3){g.lineWidth=1.8;g.beginPath();g.moveTo(x+s*2.4+jx*.4,-54.6);g.lineTo(x-s*2.4,-52);g.lineTo(x+s*2.4+jx*.4,-49.4);g.stroke();g.lineWidth=2}
+    else if(u3){g.lineWidth=1.5;g.beginPath();g.moveTo(x+s*1.6+jx*.3,-53.7);g.lineTo(x-s*1.6,-52);g.lineTo(x+s*1.6+jx*.3,-50.3);g.stroke();g.lineWidth=2}
     else{dot(x+glance*s*.2+glance*.6,-52+dy,2,"#14203a");dot(x-.6+glance*.6,-52.8+dy,.7,"#fff")}}
   if(u2){g.lineWidth=1.4;g.strokeStyle="#14203a";for(const s of[-1,1]){g.beginPath();g.moveTo(s*7.5,-58+(u3?-1:0));g.lineTo(s*1.5,-56.2+(u3?-3:0));g.stroke()}
     g.fillStyle="rgba(255,110,110,.35)";dot(-8,-47,2.4,"rgba(255,110,110,.35)");dot(8,-47,2.4,"rgba(255,110,110,.35)")}
