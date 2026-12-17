@@ -108,11 +108,16 @@ input:focus-visible{outline:none}
 .short #dug .score{font-size:28px}
 .quiet{border:0;padding:4px;font-size:13px;color:var(--dim);align-self:center}
 #scene span{position:absolute;top:8px;right:8px;font:700 18px var(--mono);background:#17213a;color:#fff;padding:3px 10px;border-radius:3px;font-variant-numeric:tabular-nums}
+#back{display:none}body.asking #back{display:inline-block}
+#leave{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,12,24,.72)}
+#leave .box{max-width:380px;width:100%;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:14px}
+#leave h3{margin:0;font:700 17px var(--mono)}#leave p{margin:0;font-size:15px}
+#leave .row{justify-content:flex-end}
 </style>
 </head>
 <body>
 <main>
-<header><span>TUXDIG(6)</span><div class="right"><span id="hud">Linux trivia</span><button id="snd" class="icon" aria-pressed="true">Sound on</button></div></header>
+<header><span>TUXDIG(6)</span><div class="right"><button id="back" class="icon" type="button">&larr; Menu</button><span id="hud"></span><button id="snd" class="icon" aria-pressed="true">Sound on</button></div></header>
 
 <div id="scene" hidden><canvas role="img" aria-label="A penguin digging down through snow and ice toward a cave of old computers"></canvas><span id="depth"></span></div>
 
@@ -129,7 +134,7 @@ input:focus-visible{outline:none}
   </table>
   <div class="row" id="days"></div>
   <p class="small" id="note"></p>
-  <p class="small">You get one go at each day. A wrong answer costs nothing but time, so keep trying until the clock runs out. Answers that aren't on the list are checked by Claude, which uses your Claude usage and asks your permission first. Rarity is an estimate, not player statistics.</p>
+  <p class="small">You get one go at each day. A wrong answer costs nothing but time, so keep trying until the clock runs out. Rarity is an estimate, not player statistics.</p>
 </section>
 
 <section id="play" class="over" hidden>
@@ -167,6 +172,7 @@ input:focus-visible{outline:none}
 
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
 </main>
+<div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p>Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="days.js"></script>

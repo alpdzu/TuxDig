@@ -29,9 +29,9 @@ function today(){if(UNLOCK_ALL)return DAYS.length-1;const d=new Date();return Ma
 const mem={};
 const store={get(d){try{return JSON.parse(localStorage.getItem("deeproot.linux.day"+d))||mem[d]||null}catch{return mem[d]||null}},set(d,v){mem[d]=v;try{localStorage.setItem("deeproot.linux.day"+d,JSON.stringify(v))}catch{}}};
 let run,day,i,results,deadline,timer,label;
-function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end"].forEach(s=>$(s).hidden=s!==id)}
+function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end"].forEach(s=>$(s).hidden=s!==id)}
 const total=r=>r.reduce((s,x)=>s+x.pts,0);
-function home(){clearInterval(timer);show("home");Dig.hide();$("logbox").hidden=true;$("hud").textContent="Linux trivia";
+function home(){clearInterval(timer);show("home");Dig.hide();$("logbox").hidden=true;$("hud").textContent="";
   const now=today();
   $("days").replaceChildren(...DAYS.map((_,d)=>{const b=document.createElement("button"),s=store.get(d),done=s&&s.results.length===N;
     b.textContent=`Day ${d+1} · `+(d>now?"locked":done?`${total(s.results)} m`:s?"resume":d===now?"today":"play");
@@ -104,7 +104,7 @@ function offer(hit,onNo){
 async function judge(v){
   const p=run[i],sample=aiOff?null:await askClaude;
   const miss=why=>{say(why);nope();$("a").focus();$("a").select()};
-  if(!sample)return miss(`"${v}" is not on the list, and the AI check isn't available here. Try another.`);
+  if(!sample)return miss(`"${v}" isn't on the list. Try another.`);
   if(busy||run[i]!==p||!deadline)return;
   const left=Math.max(0,deadline-Date.now()),ctl=busy=new AbortController();
   clearInterval(timer);lock(true);say(`Claude is checking "${v}". The clock is paused.`,"var(--dim)");
@@ -126,6 +126,13 @@ $("f").onsubmit=e=>{e.preventDefault();if(busy)return;if(Date.now()>=deadline)re
   const p=run[i],hit=match(p,v);if(hit)return finish(hit);
   const close=suggest(p,v);if(close)return offer(close,()=>judge(v));
   judge(v)};
+let paused=0;
+function openLeave(){if(paused)return;paused=Math.max(0,deadline-Date.now());clearInterval(timer);$("leave").hidden=false;$("stay").focus()}
+function closeLeave(){$("leave").hidden=true;if(!paused&&paused!==0)return;deadline=Date.now()+paused;paused=0;save();clearInterval(timer);timer=setInterval(tick,100);tick();$("a").focus()}
+$("back").onclick=()=>{if(busy)return;openLeave()};
+$("stay").onclick=closeLeave;
+$("goback").onclick=()=>{$("leave").hidden=true;paused=0;quiet();home()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("leave").hidden)closeLeave()});
 $("skip").onclick=()=>{quiet();finish(null)};
 $("next").onclick=()=>{if(++i<N)ask();else end()};
 $("again").onclick=home;
