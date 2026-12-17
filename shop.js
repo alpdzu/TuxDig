@@ -19,7 +19,7 @@ const wearing=slot=>{const k=st.eq[slot];return k&&has(slot+"_"+k)?k:slotOf(slot
 const outfit=()=>({hat:wearing("hat"),scarf:wearing("scarf"),skin:wearing("skin"),face:wearing("face")});
 const G=id=>{try{Ach.grant(id)}catch{}};
 function dark(){const r=document.documentElement;return r.dataset.skin==="dark"||(!r.dataset.skin&&matchMedia("(prefers-color-scheme: dark)").matches)}
-function applyLook(){const r=document.documentElement.style,k=wearing("look"),it=BY["look_"+k];
+function applyLook(){const r=document.documentElement.style,k=(pv.look!==undefined&&!$("shop").hidden)?pv.look:wearing("look"),it=BY["look_"+k];
   if(it&&it.c){const d=dark();r.setProperty("--accent",it.c[d?1:0]);r.setProperty("--onaccent",d?"#0d1326":"#fff")}else{r.removeProperty("--accent");r.removeProperty("--onaccent")}}
 function applyOutfit(){try{Dig.equip(outfit())}catch{}}
 function checks(){const o=owned();
@@ -49,23 +49,32 @@ async function buy(id){
     if(!r.ok&&r.why==="poor"){msg="Not enough points yet.";save();return render()}}
   else{st.owned.push(id)}
   if(!st.owned.includes(id))st.owned.push(id);
-  st.eq[it.slot]=it.key;msg=`Bought ${it.name}. You are wearing it.`;save();try{Sfx.ach(2)}catch{}
+  delete pv[it.slot];st.eq[it.slot]=it.key;msg=`Bought ${it.name}. You are wearing it.`;save();try{Sfx.ach(2)}catch{}
   applyOutfit();applyLook();checks();updateBadge();render()}
-function wear(slot,key){st.eq[slot]=key;save();msg="";applyOutfit();applyLook();if(slot==="look"&&key!=="classic")G("look");checks();render()}
+function wear(slot,key){delete pv[slot];st.eq[slot]=key;save();msg="";applyOutfit();applyLook();if(slot==="look"&&key!=="classic")G("look");checks();render()}
 // ---- the screen ----
-let tab="hat",rafId=0;
+let tab="hat",rafId=0,pv={}; // pv: items being tried on, not owned, cleared when the shop closes
+const shown=slot=>pv[slot]!==undefined?pv[slot]:wearing(slot);
+const preOutfit=()=>({...outfit(),...Object.fromEntries(["hat","scarf","skin","face"].filter(k=>pv[k]!==undefined).map(k=>[k,pv[k]]))});
+function clearTry(){if(Object.keys(pv).length){pv={};applyLook()}}
 function dpr(c,w,h){const k=Math.min(devicePixelRatio||1,2);c.width=w*k;c.height=h*k;c.style.width=w+"px";c.style.height=h+"px";const x=c.getContext("2d");x.setTransform(k,0,0,k,0,0);return x}
 function drawMain(){const c=$("shopview");if(!c||$("shop").hidden){rafId=0;return}
-  if(!c._x)c._x=dpr(c,170,200);Dig.preview(c._x,170,200,outfit(),performance.now());rafId=requestAnimationFrame(drawMain)}
+  if(!c._x)c._x=dpr(c,170,200);Dig.preview(c._x,170,200,preOutfit(),performance.now());rafId=requestAnimationFrame(drawMain)}
 function card(slot,key,name,cost,freeItem){
-  const id=freeItem?null:slot+"_"+key,own=freeItem||has(id),on=wearing(slot)===key,b=el("div","item"+(on?" on":""));
+  const id=freeItem?null:slot+"_"+key,own=freeItem||has(id),on=shown(slot)===key,b=el("div","item"+(on?" on":""));
   const it=BY[id];
   if(slot==="look"){const sw=el("div","swatch");const c=it?it.c:[null,null];sw.style.background=c[dark()?1:0]||"var(--accent)";if(!it)sw.style.background="linear-gradient(135deg,#2746c7,#8ea6ff)";b.append(sw)}
   else{const cv=document.createElement("canvas"),x=dpr(cv,92,104),o=outfit();o[slot]=key;Dig.preview(x,92,104,o,0);b.append(cv)}
   b.append(el("b","",name));
-  const btn=el("button","",on?"Wearing":own?"Wear":`Buy \u00b7 ${cost}`);btn.type="button";
-  if(on)btn.disabled=true;else if(!own&&points()<cost){btn.disabled=true;btn.title=`${cost-points()} more points needed`}
-  btn.onclick=()=>own?wear(slot,key):buy(id);b.append(btn);return b}
+  const trying=!own&&pv[slot]===key,wornNow=own&&on&&pv[slot]===undefined;
+  const btn=el("button","",own?(wornNow?"Wearing":"Wear"):`Buy \u00b7 ${cost}`);btn.type="button";
+  if(wornNow)btn.disabled=true;else if(!own&&points()<cost){btn.disabled=true;btn.title=`${cost-points()} more points needed`}
+  btn.onclick=()=>own?wear(slot,key):buy(id);
+  if(own){b.append(btn);return b}
+  const tr=el("button","try"+(trying?" on":""),trying?"Trying":"Try on");tr.type="button";tr.setAttribute("aria-pressed",String(trying));
+  tr.onclick=()=>tryOn(slot,key,name);
+  const row=el("div","brow");row.append(tr,btn);b.append(row);return b}
+function tryOn(slot,key,name){if(pv[slot]===key){delete pv[slot];msg=""}else{pv[slot]=key;msg=`Trying ${name} on. It is not yours until you buy it.`}applyLook();render()}
 function render(){
   $("shoppts").textContent=`${points()} points`;
   $("shopnote").textContent=msg||`Achievements pay points: 10 for an easy one, up to 150 for the hardest. You have earned ${earned()} in total.`;
@@ -74,10 +83,10 @@ function render(){
   $("shopitems").replaceChildren(card(tab,s.free,s.freeName,0,true),...SHOP_ITEMS.filter(x=>x.slot===tab).map(x=>card(tab,x.key,x.name,x.cost)));
   const code=$("savecode");if(code){$("codebox").hidden=!Api.on;code.value=Api.on?Api.player():""}
   if(!rafId)rafId=requestAnimationFrame(drawMain)}
-function open(){show("shop");msg="";render();sync()}
+function open(){pv={};show("shop");msg="";render();sync()}
 function init(){
   applyOutfit();applyLook();updateBadge();
-  $("shopbtn").onclick=open;$("shopback").onclick=()=>home();
+  $("shopbtn").onclick=open;$("shopback").onclick=()=>{clearTry();home()};
   $("copycode").onclick=async()=>{try{await navigator.clipboard.writeText(Api.player());$("coderes").textContent="Copied."}catch{$("savecode").select();$("coderes").textContent="Selected. Copy it."}};
   $("restorebtn").onclick=async()=>{const ok=Api.restore($("restorecode").value);if(!ok){$("coderes").textContent="That does not look like a save code.";return}
     $("coderes").textContent="Restoring…";await sync();$("coderes").textContent="Restored. Your points, items and achievements are back.";$("restorecode").value="";render()};
