@@ -24,6 +24,7 @@ function suggest(p,raw){ // closest listed answer, only if exactly one is one ty
   const hits=new Map();for(const [key,v] of index(p))if(near(k,key))hits.set(v.name,v);
   return hits.size===1?[...hits.values()][0]:null}
 const CFG=window.DEEPROOT||{},[LY,LM,LD]=(CFG.launch||"2026-12-13").split("-").map(Number),FIRST=Date.UTC(LY,LM-1,LD); // day 1
+$("ver").textContent="v"+(CFG.version||"1.0");
 const UNLOCK_ALL=!!CFG.unlockAll;
 function today(){if(UNLOCK_ALL)return DAYS.length-1;const d=new Date();return Math.max(0,Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-FIRST)/864e5))}
 const mem={};
