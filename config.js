@@ -7,6 +7,6 @@ window.DEEPROOT={
   version:"2.0",
   launch:"2026-12-16", // Day 1 is this date (year-month-day), counted in UTC. A new day starts at midnight UTC for everyone.
   unlockAll:false,     // true opens every day at once, handy for testing
-  supabaseUrl:"",      // online database for the leaderboard and answer suggestions (see setup.sql). Leave empty to turn both off.
-  supabaseKey:""       // the public "anon" key of that project
+  supabaseUrl:"https://ujphstqupaajgltovpny.supabase.co",      // online database for the leaderboard and answer suggestions (see setup.sql). Leave empty to turn both off.
+  supabaseKey:"sb_publishable_fEc69A4b2uwe4nD1UFHx1w_AePY7tWt"       // the public "anon" key of that project
 };
