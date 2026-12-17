@@ -130,8 +130,6 @@ function finish(hit){
     $("tier").textContent=hit?`${hit.name}: ${TIER[hit.tier]}${hit.ai?" (checked by Claude)":""}`:"No answer this time";
     $("tier").style.color=hit?`var(--t${hit.tier+1})`:"var(--bad)";
     {const c=document.querySelector("#reveal .card"),col=hit?`var(--t${hit.tier+1})`:"var(--bad)";c.style.borderColor=col;if(hit&&hit.tier>=2)c.style.boxShadow=`0 0 ${12+hit.tier*8}px ${col}`}
-    const rare=[...p.t[4].split(";"),...p.t[3].split(";")].map(e=>e.split("|")[0]).filter(n=>!hit||n!==hit.name);
-    $("more").replaceChildren(...rare.slice(0,6).map((n,k)=>{const s=document.createElement("span");s.textContent=n;s.style.setProperty("--i",k);return s}));
     logLine(results.length-1,{hit,pts});
     seen.then(r=>{if(!r||r.total<10||!hit||day!==dd||results.length!==qi+1||$("dug").hidden)return;const p=r.found/r.total,n=Math.max(1,Math.round(p*100));$("found").textContent=p<.03?`Only ${n}% of players found ${hit.name} on this prompt.`:`${n}% of players also found ${hit.name} on this prompt.`});
     if(hit&&left>=(SECS-3)*1000)Ach.grant("fast");if(hit&&left>0&&left<1000)Ach.grant("buzzer");{const h=new Date().getHours();if(h>=2&&h<5)Ach.grant("night");if(h>=5&&h<8)Ach.grant("early")}checkAch();
@@ -171,9 +169,7 @@ function renderRows(){
     btn.append(n,a,m,t,bar);
     more.className="qmore";more.hidden=true;
     const q=document.createElement("p");q.textContent=short(p.q);
-    const deeper=[...p.t[4].split(";"),...p.t[3].split(";")].map(e=>e.split("|")[0]).filter(x=>!r.hit||x!==r.hit.name).slice(0,6);
-    const d=document.createElement("p");d.textContent=(r.hit&&r.hit.tier>=4?"You found one of the deepest answers. Others at this depth: ":"Deeper answers you could have given: ")+deeper.join(", ");
-    more.append(q,d);
+    more.append(q);
     btn.onclick=()=>{const open=more.hidden;more.hidden=!open;btn.setAttribute("aria-expanded",String(open))};
     row.append(btn,more);return row}))}
 function end(){
