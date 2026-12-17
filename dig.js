@@ -90,6 +90,30 @@ function hat(kind,t){
   else{ // hard hat, with its lamp
     g.fillStyle="#f4c430";g.beginPath();g.arc(0,-57,13,Math.PI,0);g.fill();rect(-15,-58,30,3,"#d9a912");
     g.globalAlpha=night?.5:.3;dot(0,-64,(night?15:9)*(1+Math.sin(t/160)*.15),"#fff2a0");g.globalAlpha=1;dot(0,-64,night?5.5:4,"#fff6c2")}}
+// The ice layer (the top 450 scene units): snow bands, a moving sheen, trapped bubbles, crystal clusters, glowing cracks and a frozen penguin.
+function iceLayer(t,Y,mid,y0){
+  const top=Y(0),bot=Y(450),sc=whole?.55:Z;if(bot<-40||top>H+40)return;
+  const a=Math.max(top,-10),b=Math.min(bot,H+10);
+  g.save();g.beginPath();g.rect(0,a,W,b-a);g.clip();
+  for(let k=0;k<13;k++){const m=24+k*33+hs(k+300)*14,y=Y(m);if(y<-20||y>H+20)continue;
+    g.strokeStyle=m<200?"rgba(255,255,255,.17)":"rgba(10,40,90,.16)";g.lineWidth=(1.5+hs(k+330)*2)*sc;g.beginPath();
+    for(let x=-10;x<=W+10;x+=14){const yy=y+Math.sin(x/(70+k*9)+k*1.7)*5*sc+Math.sin(x/23+k)*1.5*sc;x===-10?g.moveTo(x,yy):g.lineTo(x,yy)}g.stroke()}
+  {const sx=((t/30)%(W+400))-200,sh=g.createLinearGradient(sx,0,sx+110,0);sh.addColorStop(0,"rgba(255,255,255,0)");sh.addColorStop(.5,"rgba(255,255,255,.11)");sh.addColorStop(1,"rgba(255,255,255,0)");rect(sx,a,110,b-a,sh)}
+  for(let i=0;i<12;i++){const y=Y(60+hs(i+600)*350);if(y<-40||y>H+40)continue;const x=hs(i+650)*W;
+    for(let k=0;k<3;k++){const h=(14+hs(i*3+k+680)*20)*sc,w=(4+hs(i*3+k+690)*4)*sc,cx=x+(k-1)*w*1.7,by=y+(k===1?0:h*.25);
+      g.globalAlpha=.6;poly("#9edcf5",cx-w,by,cx,by-h,cx+w,by);poly("#e6f8ff",cx,by-h,cx+w,by,cx,by);g.globalAlpha=1}}
+  for(let i=0;i<70;i++){const y=Y(8+hs(i+400)*430);if(y<-10||y>H+10)continue;const x=hs(i+450)*W,r=(1.2+hs(i+500)*2.8)*sc;
+    g.globalAlpha=.45;g.strokeStyle="rgba(255,255,255,.9)";g.lineWidth=1;g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.globalAlpha=.8;dot(x-r*.35,y-r*.35,Math.max(.5,r*.28),"#fff");g.globalAlpha=1}
+  for(let i=0;i<14;i++){const m=40+hs(i+700)*380,y=Y(m);if(y<-60||y>H+60)continue;let x=hs(i+750)*W,yy=y;const pts=[[x,yy]];
+    for(let k=0;k<5;k++){x+=(hs(i*9+k+800)-.5)*34*sc;yy+=(6+hs(i*9+k+830)*14)*sc;pts.push([x,yy])}
+    const tw=.6+.4*Math.sin(t/700+i*1.3);
+    for(const [lw,col] of [[7*sc,`rgba(150,230,255,${.13*tw})`],[1.4*sc,`rgba(210,250,255,${.8*tw})`]]){g.strokeStyle=col;g.lineWidth=lw;g.lineCap="round";g.beginPath();pts.forEach(([px,py],j)=>j?g.lineTo(px,py):g.moveTo(px,py));g.stroke()}}
+  g.lineCap="butt";
+  {const by=Y(300);if(by>-60&&by<H+60){const bx=W*.2,w=30*sc,h=44*sc;
+    g.fillStyle="rgba(200,238,255,.28)";g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=1.5;g.beginPath();if(g.roundRect)g.roundRect(bx-w/2,by-h/2,w,h,4*sc);else g.rect(bx-w/2,by-h/2,w,h);g.fill();g.stroke();
+    g.save();g.translate(bx,by+3*sc);g.scale(sc*.5,sc*.5);g.globalAlpha=.8;oval(0,0,11,15,"#243a63");oval(0,3,7,10,"#e9eef7");poly("#e8892b",-2.5,-8,2.5,-8,0,-4);dot(-3,-9,1.3,"#fff");dot(3,-9,1.3,"#fff");dot(-3,-9,.6,"#14203a");dot(3,-9,.6,"#14203a");g.globalAlpha=1;g.restore();
+    g.globalAlpha=.5;poly("#fff",bx-w/2+3*sc,by-h/2+3*sc,bx-w/2+9*sc,by-h/2+3*sc,bx-w/2+3*sc,by-h/2+16*sc);g.globalAlpha=1}}
+  g.restore()}
 function drillArt(t,spin){ // y = 0 is the floor; a hand drill with a T handle, held at belly height, below the scarf
   g.save();g.beginPath();g.moveTo(-5,-7);g.lineTo(5,-7);g.lineTo(0,4);g.closePath();g.fillStyle="#c7d0dd";g.fill();g.clip();
   if(spin){g.strokeStyle="#6b7a90";g.lineWidth=2;const o=(t/18)%4;for(let i=-1;i<4;i++){g.beginPath();g.moveTo(-6,-10+i*4+o);g.lineTo(6,-6+i*4+o);g.stroke()}}
@@ -222,7 +246,10 @@ function draw(t=0){
     for(let i=0;i<180;i++){const m=60+((i*97)%380),x=(i*211)%Math.max(W,1),y=Y(m);if(y<-8||y>H+8)continue;g.globalAlpha=.3;poly("#fff",x,y,x+14,y-5,x+9,y+3);g.globalAlpha=1}
     g.lineWidth=1.2;for(let i=0;i<20;i++){const m=70+hs(i+200)*380,y=Y(m);if(y<-10||y>H+10)continue;const s=i%2?1:-1;let x=mid+s*R;
       g.strokeStyle=m>450?"rgba(190,160,255,.25)":"rgba(255,255,255,.3)";g.beginPath();g.moveTo(x,y);for(let k=1;k<4;k++){x+=s*(8+hs(i*7+k)*14);g.lineTo(x,y+(hs(i*5+k)-.5)*14*k)}g.stroke()}}
-  for(let x=-10;x<W+10;x+=26){const y=Y(450);if(y<-30||y>H+10)break;poly("#4f8fbf",x,y,x+13,y+18+(x*7%13),x+26,y)}
+  iceLayer(t,Y,mid,y0);
+  for(let x=-10;x<W+10;x+=22){const y=Y(450);if(y<-60||y>H+10)break;const k=x/22,h=(16+hs(k+9)*36)*(whole?.6:Z),w=(7+hs(k+3)*5)*(whole?.6:Z);
+    poly("#4f8fbf",x,y-2,x+w*2,y-2,x+w,y+h);g.globalAlpha=.4;poly("#bfe9ff",x+w*.35,y-2,x+w*.95,y-2,x+w,y+h*.75);g.globalAlpha=1;
+    if(h>34*(whole?.6:Z)){const gl=.5+.5*Math.sin(t/500+k*1.9);g.globalAlpha=gl*.9;star(x+w,y+h,4*(whole?.6:Z),0,"#e8fbff");g.globalAlpha=1}}
   for(const [m,side,off] of FOSSILS){const y=Y(m);if(y>-20&&y<H+20){g.save();g.translate(fx(side,off,mid),y);g.scale(whole?.55:Z,whole?.55:Z);g.rotate(side*.3);fish();g.restore()}}
   if(!whole)for(let i=0;i<26;i++){const y=Y(470+hs(i)*225);if(y<-40||y>H+40)continue;const side=hs(i+70)<.5?-1:1;
     crystal(mid+side*(R+30+hs(i+50)*Math.max(10,W/2-R-50)),y,5+hs(i+9)*6,["#7df9ff","#c792ff","#ff8fd1"][i%3],.5+.5*Math.sin(t/600+i*1.7))}
