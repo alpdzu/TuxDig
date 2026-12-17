@@ -1,0 +1,71 @@
+// Achievements: definitions, unlock storage, the corner pop-up and the list screen.
+// r is how hard it is, 1 (easy) to 5 (very hard). It picks the colour, and could later set the points an achievement is worth.
+// test(S) works from saved days, so it also unlocks achievements for days played before this feature existed.
+// Achievements with no test are unlocked by an event in the game, through Ach.grant(id).
+const Ach=(()=>{
+const KEY="tuxdig.ach",mem={};
+const hits=(x,min)=>x.r.filter(y=>y.hit&&y.hit.tier>=min).length;
+const DEFS=[
+ {id:"hello",ic:">_",n:"Hello, world",d:"Finish your first day.",r:1,test:S=>S.days.length>=1},
+ {id:"crew",ic:"v1",n:"Launch crew",d:"Finish one of the first three days on the day it opens.",r:2,test:S=>S.days.some(x=>x.d<=2&&x.on)},
+ {id:"sigint",ic:"^C",n:"SIGINT",d:"Skip a prompt with the Skip button.",r:1},
+ {id:"typo",ic:"!!",n:"Did you mean",d:"Accept a spelling suggestion.",r:1},
+ {id:"panic",ic:"0 m",n:"Kernel panic",d:"Finish a day without a single correct answer.",r:1,test:S=>S.days.some(x=>x.m===0)},
+ {id:"notfound",ic:"404",n:"Command not found",d:"Try five wrong answers on one prompt.",r:2},
+ {id:"cat",ic:"cat",n:"Show and tell",d:"Copy your result to share it.",r:1},
+ {id:"pr",ic:"PR",n:"Contributor",d:"Send a suggested answer from the menu.",r:2},
+ {id:"night",ic:"zZ",n:"Night shift",d:"Answer a prompt between 2 and 5 am, your time.",r:2},
+ {id:"stable",ic:"LTS",n:"Stable branch",d:"Finish a day using only preinstalled answers.",r:2,test:S=>S.days.some(x=>x.r.every(y=>y.hit&&y.hit.tier===0))},
+ {id:"aur",ic:"AUR",n:"AUR regular",d:"Find an answer from the AUR tier.",r:3,test:S=>S.st.rare&&S.st.rare.tier>=2},
+ {id:"src",ic:"./",n:"Built from source",d:"Find an answer from the built-from-source tier.",r:4,test:S=>S.st.rare&&S.st.rare.tier>=3},
+ {id:"ml",ic:"ML",n:"Lost in a mailing list",d:"Find an answer from the lost-in-a-mailing-list tier.",r:5,test:S=>S.st.rare&&S.st.rare.tier>=4},
+ {id:"diver",ic:"3x",n:"Source diver",d:"Find three built-from-source or deeper answers in one day.",r:4,test:S=>S.days.some(x=>hits(x,3)>=3)},
+ {id:"fast",ic:"<3s",n:"Zero latency",d:"Give a correct answer within 3 seconds of the prompt appearing.",r:3},
+ {id:"buzzer",ic:"1s",n:"Last-second commit",d:"Give a correct answer with less than one second left.",r:3},
+ {id:"daily",ic:"220",n:"Daily driver",d:"Dig 220 m or more in one day.",r:2,test:S=>S.days.some(x=>x.m>=220)},
+ {id:"compile",ic:"350",n:"Compiles for fun",d:"Dig 350 m or more in one day.",r:3,test:S=>S.days.some(x=>x.m>=350)},
+ {id:"maint",ic:"500",n:"Kernel maintainer",d:"Dig 500 m or more in one day.",r:4,test:S=>S.days.some(x=>x.m>=500)},
+ {id:"bedrock",ic:"700",n:"Bedrock",d:"Dig all 700 m in a single day.",r:5,test:S=>S.days.some(x=>x.m>=700)},
+ {id:"up3",ic:"3d",n:"Uptime: 3 days",d:"Finish three days in a row, each on its own day.",r:2,test:S=>S.st.bestRun>=3},
+ {id:"up7",ic:"7d",n:"Uptime: 7 days",d:"Finish seven days in a row, each on its own day.",r:3,test:S=>S.st.bestRun>=7},
+ {id:"up14",ic:"14d",n:"Uptime: 14 days",d:"Finish fourteen days in a row, each on its own day.",r:4,test:S=>S.st.bestRun>=14},
+ {id:"rolling",ic:"7",n:"Rolling release",d:"Finish 7 days in total.",r:2,test:S=>S.days.length>=7},
+ {id:"lts",ic:"14",n:"Long term support",d:"Finish 14 days in total.",r:4,test:S=>S.days.length>=14},
+ {id:"archive",ic:"tar",n:"Archivist",d:"Finish three days after their release day.",r:2,test:S=>S.days.filter(x=>!x.on).length>=3},
+ {id:"core",ic:"1k",n:"Core sample",d:"Dig 1,000 m in total.",r:3,test:S=>S.st.totalM>=1000},
+ {id:"mantle",ic:"3k",n:"Mantle",d:"Dig 3,000 m in total.",r:4,test:S=>S.st.totalM>=3000},
+ {id:"top",ic:"10%",n:"Top of the tree",d:"Land in the top 10% on a day with at least 10 players.",r:4},
+ {id:"trophy",ic:"\u2605",n:"Trophy case",d:"Unlock 10 other achievements.",r:3}
+];
+const BY=Object.fromEntries(DEFS.map(a=>[a.id,a]));
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||mem.v||{}}catch{return mem.v||{}}}
+function put(v){mem.v=v;try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}}
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+function icon(a){const i=el("div","ico",a.ic);i.setAttribute("aria-hidden","true");return i}
+function toast(a){
+  const box=document.getElementById("toasts");if(!box)return;
+  const t=el("div","toast"),txt=el("div"),eb=el("small","","ACHIEVEMENT UNLOCKED");
+  t.style.setProperty("--rc",`var(--t${a.r})`);t.classList.add("on");t.setAttribute("role","status");
+  txt.append(eb,el("b","",a.n),el("p","",a.d));t.append(icon(a),txt);
+  const gone=()=>{t.classList.add("out");setTimeout(()=>t.remove(),350)};
+  t.onclick=gone;box.append(t);setTimeout(gone,6500);
+  try{Sfx.ach(a.r)}catch{}}
+let queue=[],busy=false;
+function pump(){if(busy||!queue.length)return;busy=true;toast(queue.shift());setTimeout(()=>{busy=false;pump()},1400)}
+function unlock(id){
+  const a=BY[id],v=load();if(!a||v[id])return false;
+  v[id]=Date.now();put(v);queue.push(a);pump();return true}
+function grant(id){const x=unlock(id);if(x)sweep();return x}
+function sweep(){const v=load();if(!v.trophy&&Object.keys(v).length>=10)unlock("trophy")}
+function check(S){let any=false;const v=load();for(const a of DEFS)if(a.test&&!v[a.id]){try{if(a.test(S))any=unlock(a.id)||any}catch{}}sweep();return any}
+const count=()=>{const v=load();return DEFS.filter(a=>v[a.id]).length};
+function render(grid,fill,label){
+  const v=load(),n=count();
+  grid.replaceChildren(...DEFS.map(a=>{
+    const on=!!v[a.id],c=el("div","ach"+(on?" on":"")),txt=el("div");
+    c.style.setProperty("--rc",`var(--t${a.r})`);
+    const st=on?"Unlocked "+new Date(v[a.id]).toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"}):"Locked";
+    txt.append(el("b","",a.n),el("p","",a.d),el("small","",st));
+    c.append(icon(a),txt);return c}));
+  fill.style.width=Math.round(100*n/DEFS.length)+"%";label.textContent=`${n} of ${DEFS.length}`}
+return{DEFS,grant,check,count,total:DEFS.length,render}})();

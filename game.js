@@ -2,7 +2,8 @@ const PTS=[10,25,45,70,100],TIER=["preinstalled","in the repos","from the AUR","
 const SECS=25,N=7,$=id=>document.getElementById(id);
 const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 function countUp(el,to,fmt,ms=600){if(calm()||!to){el.textContent=fmt(to);return}const s=performance.now();(function f(n){const k=Math.min(1,(n-s)/ms);el.textContent=fmt(Math.round(to*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f)})(s)}
-function nope(){const f=$("f");f.classList.remove("nope");void f.offsetWidth;f.classList.add("nope");Sfx.nope()}
+let misses=0;
+function nope(){if(++misses===5)Ach.grant("notfound");const f=$("f");f.classList.remove("nope");void f.offsetWidth;f.classList.add("nope");Sfx.nope()}
 const plain=s=>s.toLowerCase().replace(/[^a-z0-9+#\[]/g,"");
 const WORD={control:"ctrl",ctl:"ctrl",command:"ctrl",cmd:"ctrl",windows:"super",win:"super",meta:"super",escape:"esc",delete:"del",return:"enter",leftarrow:"left",rightarrow:"right",printscreen:"prtsc"};
 const MODS=["ctrl","alt","super","shift"];
@@ -34,7 +35,7 @@ async function syncClock(){try{const t0=Date.now(),r=await fetch(location.href.s
 const mem={};
 const store={get(d){try{return JSON.parse(localStorage.getItem("deeproot.linux.day"+d))||mem[d]||null}catch{return mem[d]||null}},set(d,v){mem[d]=v;try{localStorage.setItem("deeproot.linux.day"+d,JSON.stringify(v))}catch{}}};
 let run,day,i,results,deadline,timer,label,doneAt,shownDay=-1;
-function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help"].forEach(s=>$(s).hidden=s!==id)}
+function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach"].forEach(s=>$(s).hidden=s!==id)}
 const total=r=>r.reduce((s,x)=>s+x.pts,0);
 const rankOf=s=>s>=500?"Kernel maintainer":s>=350?"Compiles for fun":s>=220?"Daily driver":s>=100?"Dual booter":"Live USB tourist";
 function dayLabel(d){const s=store.get(d);return s&&s.results.length===N?`${total(s.results)} m`:s?"resume":"play"}
@@ -46,6 +47,10 @@ function stats(){
   let cur=0,t=today();if(!ok.has(t))t--;while(t>=0&&ok.has(t)){cur++;t--}
   let bestRun=0,run=0;for(let d=0;d<DAYS.length;d++){run=ok.has(d)?run+1:0;bestRun=Math.max(bestRun,run)}
   return{played,totalM,best,rare,cur,bestRun:Math.max(bestRun,cur)}}
+function snap(){const days=[];DAYS.forEach((_,d)=>{const s=store.get(d);if(s&&s.results.length===N)days.push({d,r:s.results,m:total(s.results),on:s.doneAt===undefined||s.doneAt===d})});return{days,st:stats()}}
+const checkAch=()=>Ach.check(snap());
+function achOpen(){show("ach");Ach.render($("achgrid"),$("achfill"),$("achcount"))}
+$("achbtn").onclick=achOpen;$("achback").onclick=home;
 function renderStats(){
   const s=stats(),box=$("stats");box.hidden=!s.played&&!s.totalM;if(box.hidden)return;
   const tiles=[["Current streak",s.cur+(s.cur===1?" day":" days")],["Best streak",s.bestRun+(s.bestRun===1?" day":" days")],["Days finished",String(s.played)],["Total depth",s.totalM+" m"],["Best day",s.best?s.best+" m":"none yet"]];
@@ -63,7 +68,7 @@ function home(){clearInterval(timer);show("home");Dig.hide();$("logbox").hidden=
   b.className="main big"+(done?" done":"");b.onclick=()=>start(now);
   $("olderbtn").hidden=now===0;$("older").hidden=true;$("olderbtn").setAttribute("aria-expanded","false");$("olderbtn").textContent="Play older days";
   $("older").replaceChildren(...[...Array(now).keys()].reverse().map(d=>{const o=document.createElement("button");o.textContent=`Day ${d+1} · ${dayLabel(d)}`;o.onclick=()=>start(d);return o}));
-  $("helplink").hidden=!Api.on;renderStats();renderNote()}
+  $("helplink").hidden=!Api.on;$("achbtn").textContent=`Achievements \u00b7 ${Ach.count()}/${Ach.total}`;renderStats();renderNote();checkAch();$("achbtn").textContent=`Achievements \u00b7 ${Ach.count()}/${Ach.total}`}
 $("olderbtn").onclick=()=>{const open=$("older").hidden;$("older").hidden=!open;$("olderbtn").setAttribute("aria-expanded",String(open));$("olderbtn").textContent=open?"Hide older days":"Play older days"};
 function save(){store.set(day,{results,deadline,doneAt})}
 function start(d){
@@ -76,14 +81,14 @@ function logLine(k,{hit,pts}){
   li.append(a,b);$("log").append(li);$("logbox").hidden=false}
 function ask(){
   show("play");Dig.show(results);const p=run[i];$("hud").textContent=label;$("num").textContent=`PROMPT ${i+1} OF ${N}`;$("q").textContent=p.q;$("hint").textContent=p.hint;
-  $("a").value="";quiet();$("a").focus();if(!deadline)deadline=Date.now()+SECS*1000;save();clearInterval(timer);timer=setInterval(tick,100);tick()}
+  misses=0;$("a").value="";quiet();$("a").focus();if(!deadline)deadline=Date.now()+SECS*1000;save();clearInterval(timer);timer=setInterval(tick,100);tick()}
 let lastSec=-1;
 function tick(){
   const left=Math.max(0,deadline-Date.now()),sec=Math.ceil(left/1000);$("fuse").firstElementChild.style.width=left/(SECS*10)+"%";
   $("fuse").classList.toggle("low",left<6000);$("clock").classList.toggle("low",left<6000);$("clock").style.setProperty("--p",left/(SECS*10));$("clock").textContent=sec;
   if(sec!==lastSec){lastSec=sec;if(sec<=5&&sec>0&&!busy)Sfx.tick(sec)}if(!left)finish(null)}
 function finish(hit){
-  clearInterval(timer);quiet();const p=run[i],pts=hit?PTS[hit.tier]:0;results.push({hit,pts});deadline=0;if(results.length===N&&doneAt===undefined)doneAt=today();save();
+  clearInterval(timer);quiet();const left=Math.max(0,deadline-Date.now()),p=run[i],pts=hit?PTS[hit.tier]:0;results.push({hit,pts});deadline=0;if(results.length===N&&doneAt===undefined)doneAt=today();save();
   $("a").blur();show("reveal");
   $("rq").textContent=p.q;$("dug").hidden=true;$("next").hidden=true;
   $("digging").hidden=false;{const c=document.querySelector("#reveal .card");c.style.boxShadow="";c.style.borderColor=""}$("digging").textContent=hit?`${hit.name}! Digging…`:"";
@@ -95,6 +100,7 @@ function finish(hit){
     const rare=[...p.t[4].split(";"),...p.t[3].split(";")].map(e=>e.split("|")[0]).filter(n=>!hit||n!==hit.name);
     $("more").replaceChildren(...rare.slice(0,6).map((n,k)=>{const s=document.createElement("span");s.textContent=n;s.style.setProperty("--i",k);return s}));
     logLine(results.length-1,{hit,pts});
+    if(hit&&left>=(SECS-3)*1000)Ach.grant("fast");if(hit&&left>0&&left<1000)Ach.grant("buzzer");{const h=new Date().getHours();if(h>=2&&h<5)Ach.grant("night")}checkAch();
     $("next").textContent=i===N-1?"See total":"Next prompt";$("next").hidden=false;$("next").focus()})}
 const SQ=["\u2b1c","\ud83d\udfe9","\ud83d\udfe6","\ud83d\udfea","\ud83d\udfe7"],MISS="\u2b1b";
 let lb={day:null,all:null};
@@ -117,7 +123,7 @@ function end(){
   $("rank").textContent="Rank: "+rankOf(sum);
   renderEnd();$("copy").textContent="Copy result";$("shareb").hidden=!navigator.share;
   const t=today(),last=DAYS.length-1;$("nextday").textContent=t>=last&&!UNLOCK_ALL?"New days are coming soon.":`Day ${t+2} unlocks at midnight UTC.`;
-  if(Api.on)Api.submitScore(d,sum).then(()=>Promise.all([Api.dayRank(d,sum),Api.overallRank()])).then(([a,b])=>{if(day!==d||$("end").hidden)return;lb={day:a,all:b};renderEnd()})}
+  if(Api.on)Api.submitScore(d,sum).then(()=>Promise.all([Api.dayRank(d,sum),Api.overallRank()])).then(([a,b])=>{if(day!==d||$("end").hidden)return;lb={day:a,all:b};renderEnd();if(a&&a.total>=10&&pct(a)<=10)Ach.grant("top")})}
 let busy=null; // AbortController while Claude is checking
 const askClaude=window.claude?.use?window.claude.use("sample").catch(()=>null):Promise.resolve(null);
 let aiOff=false;
@@ -142,7 +148,7 @@ Reply with only JSON: {"valid": true or false, "name": "correct spelling", "typo
 function offer(hit,onNo){
   $("dym").hidden=false;$("dymtext").textContent=`Did you mean "${hit.name}"?`;
   deadline=Math.max(deadline,Date.now()+6000);save(); // leave time to decide
-  $("yes").onclick=()=>{quiet();finish(hit)};
+  $("yes").onclick=()=>{quiet();Ach.grant("typo");finish(hit)};
   $("no").onclick=()=>{quiet();$("a").focus();onNo()};
   $("yes").focus()}
 async function judge(v){
@@ -177,13 +183,13 @@ $("back").onclick=()=>{if(busy)return;openLeave()};
 $("stay").onclick=closeLeave;
 $("goback").onclick=()=>{$("leave").hidden=true;paused=0;quiet();home()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("leave").hidden)closeLeave()});
-$("skip").onclick=()=>{quiet();finish(null)};
+$("skip").onclick=()=>{quiet();Ach.grant("sigint");finish(null)};
 $("next").onclick=()=>{if(++i<N)ask();else end()};
 $("again").onclick=home;
 if($("reset"))$("reset").onclick=()=>{const d=Math.min(today(),DAYS.length-1);delete mem[d];try{localStorage.removeItem("deeproot.linux.day"+d)}catch{}home()};
 $("shareb").onclick=()=>{try{navigator.share({text:$("share").textContent})}catch{}};
 $("copy").onclick=()=>{const fail=()=>{getSelection().selectAllChildren($("share"));$("copy").textContent="Selected, now copy it"};
-  try{navigator.clipboard.writeText($("share").textContent).then(()=>$("copy").textContent="Copied",fail)}catch{fail()}};
+  try{navigator.clipboard.writeText($("share").textContent).then(()=>{$("copy").textContent="Copied";Ach.grant("cat")},fail)}catch{fail()}};
 $("a").addEventListener("input",e=>Sfx.key(e.inputType==="deleteContentBackward"));
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!=="snd"&&!b.disabled)Sfx.click()});
 function sndLabel(){const m=Sfx.muted();$("snd").textContent=m?"Sound off":"Sound on";$("snd").setAttribute("aria-pressed",String(!m))}
@@ -208,7 +214,7 @@ $("hsend").onclick=async()=>{
   if(!fresh.length&&!known){$("hmsg").textContent="Type at least one answer, or press Skip.";return}
   $("hsend").disabled=true;$("hmsg").textContent="Sending…";
   const sent=(await Promise.all(fresh.slice(0,10).map(a=>Api.suggest(d,p.q,a)))).filter(Boolean).length;
-  hSent+=sent;hKnown+=known;
+  hSent+=sent;hKnown+=known;if(sent)Ach.grant("pr");
   $("hmsg").textContent=(sent?`${sent} sent. `:"")+(known?`${known} ${known===1?"was":"were"} already in the game. `:"")+(fresh.length&&!sent?"Could not send right now. ":"");
   setTimeout(()=>{hi++;helpAsk()},1100)};
 

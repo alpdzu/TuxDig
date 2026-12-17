@@ -23,6 +23,7 @@ function noise({dur=.2,vol=.2,f0=800,f1=0,q=1,type="bandpass",delay=0}={}){
   s.connect(f);f.connect(g);g.connect(out);s.start(t);s.stop(t+dur+.05)}
 const api={
   key(del){tone(del?620:900+Math.random()*260,{type:"square",dur:.03,vol:.035})},
+  ach(r){[784,988,1318,1568].slice(0,2+Math.ceil(r/2)).forEach((f,k)=>tone(f,{type:"triangle",dur:.28,vol:.09,delay:k*.09}));if(r>=4)tone(2637,{dur:.6,vol:.04,delay:.4})},
   click(){tone(660,{type:"triangle",dur:.07,vol:.08,to:880})},
   tick(sec){tone(sec<=1?1500:1050,{type:"square",dur:.05,vol:.05})},
   blip(){tone(1500+Math.random()*700,{dur:.09,vol:.05})},
