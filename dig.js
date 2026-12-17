@@ -1,5 +1,5 @@
 // The shaft is drawn in scene units (700 is a full day); the meters players see are scene units times KM. The penguin stays where the last answer left it.
-const KM=10;
+const KM=1;
 const Dig=(()=>{
 const box=document.getElementById("scene"),cv=box.querySelector("canvas"),tag=box.querySelector("#depth");
 let g=cv.getContext("2d");
@@ -304,7 +304,7 @@ function draw(t=0){
   if(flash>.01){rect(-10,-10,W+20,H+20,`rgba(255,240,180,${flash*.55})`);flash*=.9}
   if(conf.length){conf=conf.filter(c=>c.y<H+20);for(const c of conf){c.x+=c.vx+Math.sin(c.y/30+c.rot);c.y+=c.vy;c.rot+=c.vr;g.save();g.translate(c.x,c.y);g.rotate(c.rot);rect(-c.w/2,-2,c.w,4,c.c);g.restore()}}
   g.restore();
-  tag.textContent=(Math.round(depth*KM/5)*5).toLocaleString("en-US")+" m"}
+  tag.textContent=Math.round(depth*KM).toLocaleString("en-US")+" m"}
 function fit(){ // follows the box, so a phone keyboard opening or closing is fine mid-dig
   const w=box.clientWidth,h=box.clientHeight,k=Math.min(devicePixelRatio||1,2);
   if(w!==W||h!==H){W=w;H=h;cv.width=w*k;cv.height=h*k}

@@ -66,7 +66,7 @@ const r2b=el("div","row");btn("Normal mode",()=>$("mnormal").click(),r2b);btn("H
 
 // scene preview and penguin reactions
 sec("Scene and penguin");
-const dep=document.createElement("input");dep.type="range";dep.min=0;dep.max=7000;dep.step=100;dep.value=0;dep.id="tpdepth";
+const dep=document.createElement("input");dep.type="range";dep.min=0;dep.max=700;dep.step=10;dep.value=0;dep.id="tpdepth";
 const dl=el("p","","depth 0 m");dep.oninput=()=>{dl.textContent=`depth ${dep.value} m`};
 const r3=el("div","row");btn("Show scene at this depth",()=>{
   clearInterval(timer);quiet();show("play");$("hud").textContent="preview";$("num").textContent="TEST";$("q").textContent="Scene preview";$("hint").textContent="Use Menu to go back.";
@@ -129,9 +129,9 @@ const r7=el("div","row");btn("Wipe test progress",()=>{try{Object.keys(localStor
 const rbox=el("div");rbox.hidden=true;
 {const add=(...n)=>rbox.append(...n);
   const scene=()=>{clearInterval(timer);quiet();show("play");$("hud").textContent="preview";$("num").textContent="TEST";$("q").textContent="Reactions";$("hint").textContent="Use Menu to go back.";
-    const base=[{pts:2000,hit:{tier:2}}];Dig.show(base);return base};
+    const base=[{pts:200,hit:{tier:2}}];Dig.show(base);return base};
   const answer=(tier)=>{const base=scene();Dig.go([...base,{pts:tier<0?0:PTS[tier],hit:tier<0?null:{tier}}],()=>{})};
-  add(el("p","","Plays the same animation players see. The scene opens at 2,000 m first."));
+  add(el("p","","Plays the same animation players see. The scene opens at 200 m first."));
   const h1=el("h3","","After an answer");add(h1);
   const r=el("div","row");
   [["Preinstalled",0],["In the repos",1],["From the AUR",2],["Built from source",3],["Lost in a mailing list (dance)",4],["Wrong answer or time out",-1]].forEach(([t,n])=>btn(t,()=>answer(n),r));add(r);
