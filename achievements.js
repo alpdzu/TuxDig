@@ -83,6 +83,12 @@ const DEFS=[
  {id:"theme",ic:"Aa",n:"Light switch",d:"Switch the theme from the menu.",r:1},
  {id:"top",ic:"10%",n:"Top of the tree",d:"Land in the top 10% on a day with at least 10 players.",r:4},
  {id:"slash",ic:"/",n:"Forward slash",d:"You found a secret.",r:3,secret:true},
+ // secrets: they have their own part of the list and only show a hint until you find them
+ {id:"sudorm",ic:"#",n:"Scorched earth",d:"You ran a command as root that nobody should ever run.",r:4,secret:true,hint:"Take the highest permissions there are, then tidy up the very top of the file system. Everything in it. Type it as a command."},
+ {id:"vimq",ic:":q",n:"Trapped in Vim",d:"You tried to leave Vim.",r:2,secret:true,hint:"Every Vim user remembers the first time they could not get out. Try to get out."},
+ {id:"arch",ic:"btw",n:"By the way",d:"You told everyone what you run.",r:2,secret:true,hint:"Let everyone know which distro you use, and do not forget to mention it. Say it as a full sentence."},
+ {id:"konami",ic:"30",n:"Thirty lives",d:"You entered a famous cheat code.",r:3,secret:true,hint:"A legendary cheat code from the 1980s. Use your keyboard while you play."},
+ {id:"reboot",ic:"0%",n:"Off and on again",d:"The kernel gave up and you brought it back.",r:3,secret:true,hint:"Make the system give up completely: say what happens when a kernel cannot go on. Then wait, or reload the page."},
  {id:"trophy",ic:"\u2605",n:"Trophy case",d:"Unlock 10 other achievements.",r:3}
 ];
 const PTS_R=[0,10,20,40,75,150],pts=x=>PTS_R[x.r]||0; // what an achievement is worth in the shop
@@ -110,13 +116,15 @@ function check(S){let any=false;const v=load();for(const a of DEFS)if(a.test&&!v
 const count=()=>{const v=load();return DEFS.filter(a=>v[a.id]).length};
 function render(grid,fill,label){
   const v=load(),n=count();
-  grid.replaceChildren(...DEFS.map(a=>{
+  const card=a=>{
     const on=!!v[a.id],c=el("div","ach"+(on?" on":"")),txt=el("div");
     c.style.setProperty("--rc",`var(--t${a.r})`);
     const st=on?"Unlocked "+new Date(v[a.id]).toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"}):"Locked";
     const hide=a.secret&&!on;
-    txt.append(el("b","",hide?"Secret achievement":a.n),el("p","",hide?"Keep exploring.":a.d),el("small","",st+" \u00b7 "+pts(a)+" pts"));
-    c.append(icon(hide?{ic:"?"}:a),txt);return c}));
+    txt.append(el("b","",hide?"Secret achievement":a.n),el("p","",hide?(a.hint||"Keep exploring."):a.d),el("small","",st+" \u00b7 "+pts(a)+" pts"));
+    c.append(icon(hide?{ic:"?"}:a),txt);return c};
+  const sec=DEFS.filter(a=>a.secret);
+  grid.replaceChildren(...DEFS.filter(a=>!a.secret).map(card),el("h3","achsec",`Secrets \u00b7 ${sec.filter(a=>v[a.id]).length} of ${sec.length}`),...sec.map(card));
   fill.style.width=Math.round(100*n/DEFS.length)+"%";label.textContent=`${n} of ${DEFS.length}`}
 const has=id=>!!load()[id],ids=()=>Object.keys(load()).filter(k=>BY[k]);
 function merge(list){const v=load();let n=0;for(const id of list)if(BY[id]&&!v[id]){v[id]=Date.now();n++}if(n)put(v);return n}

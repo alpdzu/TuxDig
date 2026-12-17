@@ -226,8 +226,67 @@ async function judge(v){
     if(ctl.signal.aborted)return;resume();
     if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(e?.code)){aiOff=true;return miss("The AI check is turned off here, so only listed answers count.")}
     miss(e?.code==="rate_limited"?"Claude's usage limit was hit. Only listed answers count for now.":"The AI check failed. Press Enter to retry, or try another.")}}
+// easter eggs: a few silly commands do something instead of counting as an answer, and the clock waits while they play
+const EGG_KEY="tuxdig."+(TEST?"test.":"")+"panic",sleep=ms=>new Promise(r=>setTimeout(r,ms)),rnd=(a,b)=>a+Math.random()*(b-a);
+function typeInto(text){return new Promise(res=>{const m=$("msg");m.style.color="var(--bad)";m.textContent="";let k=0;const t=setInterval(()=>{m.textContent=text.slice(0,++k);if(k>=text.length){clearInterval(t);res()}},32)})}
+async function holdClock(fn){
+  const left=Math.max(0,deadline-Date.now()),ctl=busy=new AbortController();clearInterval(timer);lock(true);
+  try{await fn()}finally{if(!ctl.signal.aborted){busy=null;lock(false);deadline=Date.now()+left;save();clearInterval(timer);timer=setInterval(tick,100);tick();$("a").focus()}}}
+function eggFor(v){
+  const s=v.toLowerCase().replace(/\s+/g," ").trim();
+  if(/^sudo rm -(rf|fr)( --no-preserve-root)? \/\*?( --no-preserve-root)?$/.test(s))return["sudorm"];
+  if(/^rm -(rf|fr) --no-preserve-root \/\*?$/.test(s))return["say","rm: cannot remove '/boot': Permission denied"];
+  if(/^rm -(rf|fr) \/\*?$/.test(s))return["say","rm: it is dangerous to operate recursively on '/'"];
+  const q=/^:(q|qa|quit|exit|wq|wqa|x|xa)(!?)$/.exec(s);
+  if(q)return["vimq",q[2]?"Fine. You may go. The prompt stays right here.":/^(wq|wqa|x|xa)$/.test(q[1])?"E212: Can't open file for writing":"E37: No write since last change (add ! to override)"];
+  if(/^(i )?use arch,? (btw|by the way)[.!]*$/.test(s))return["arch"];
+  if(/^kernel panic[.!]*$/.test(s))return["kpanic"];
+  return null}
+const PANIC=`Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)
+CPU: 0 PID: 1 Comm: swapper/0 Not tainted 6.12.0-tuxdig #1
+Hardware name: Penguin Industries TuxDig-1, BIOS 1.0 12/17/2026
+Call Trace:
+ <TASK>
+ dump_stack_lvl+0x4d/0x70
+ panic+0x1c9/0x3a0
+ mount_root_generic+0x2a4/0x300
+ prepare_namespace+0x6c/0xa0
+ kernel_init_freeable+0x1d9/0x230
+ kernel_init+0x1a/0x130
+ ret_from_fork+0x44/0x70
+ </TASK>
+Kernel Offset: disabled
+---[ end Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0) ]---`.split("\n");
+function runEgg(e){
+  const [k,msg]=e;$("a").value="";
+  if(k==="say"){return holdClock(()=>typeInto(msg))}
+  if(k==="vimq")return holdClock(()=>typeInto(msg)).then(()=>Ach.grant("vimq"));
+  if(k==="arch")return holdClock(()=>typeInto("error: failed to prepare transaction (could not satisfy dependencies: modesty)")).then(()=>Ach.grant("arch"));
+  if(k==="sudorm")return holdClock(async()=>{$("a").blur();const o=$("egg");o.className="";o.textContent="";o.hidden=false;await sleep(rnd(3000,5000));o.hidden=true}).then(()=>Ach.grant("sudorm"));
+  if(k==="kpanic")return holdClock(async()=>{
+    $("a").blur();deadline+=9000;save();try{localStorage.setItem(EGG_KEY,"1")}catch{} // if the page is reloaded now, the achievement still counts
+    const o=$("egg");o.className="panic";o.textContent="";o.hidden=false;
+    for(const l of PANIC){o.textContent+=l+"\n";await sleep(50+Math.random()*90)}
+    await sleep(rnd(3000,5000));o.textContent+="\nRebooting...\n";await sleep(900);o.hidden=true;try{localStorage.removeItem(EGG_KEY)}catch{}
+  }).then(()=>Ach.grant("reboot"))}
+function matrix(ms){
+  const c=$("rain");c.hidden=false;if(matchMedia("(prefers-reduced-motion: reduce)").matches){setTimeout(()=>{c.hidden=true},ms);return}
+  const x=c.getContext("2d"),dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight,fs=16;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+  const drops=Array.from({length:Math.ceil(W/fs)},()=>Math.random()*-20),ch="01\u30a2\u30a4\u30a6\u30a8\u30aa\u30ab\u30ad\u30af\u30b1\u30b3/#$%<>{}~",end=performance.now()+ms;let last=0;
+  const f=t=>{if(t>end){c.hidden=true;x.clearRect(0,0,W,H);return}
+    if(t-last>55){last=t;x.globalCompositeOperation="destination-out";x.fillStyle="rgba(0,0,0,.14)";x.fillRect(0,0,W,H);x.globalCompositeOperation="source-over";x.fillStyle="#39ff6a";x.font=fs+"px monospace";
+      drops.forEach((d,i)=>{x.fillText(ch[Math.floor(Math.random()*ch.length)],i*fs,d*fs);drops[i]=d*fs>H&&Math.random()>.975?0:d+1})}
+    requestAnimationFrame(f)};requestAnimationFrame(f)}
+const KONAMI=["arrowup","arrowup","arrowdown","arrowdown","arrowleft","arrowright","arrowleft","arrowright","b","a"];let kpos=0;
+document.addEventListener("keydown",e=>{
+  if(!document.body.classList.contains("playing")||!$("egg").hidden)return;
+  const k=e.key.toLowerCase();kpos=k===KONAMI[kpos]?kpos+1:k===KONAMI[0]?1:0;
+  if(kpos<KONAMI.length)return;kpos=0;
+  setTimeout(()=>{const a=$("a");if(a&&a.value.toLowerCase().endsWith("ba"))a.value=a.value.slice(0,-2)},0); // the B and A land in the box after this handler
+  matrix(5500);Dig.dance(5500);setTimeout(()=>Ach.grant("konami"),1200)});
 $("f").onsubmit=e=>{e.preventDefault();if(busy)return;if(Date.now()>=deadline)return finish(null);
   const v=$("a").value.trim().slice(0,60);if(!v)return;$("dym").hidden=true;say("");
+  const egg=eggFor(v);if(egg)return runEgg(egg);
   const p=run[i],hit=match(p,v);if(hit)return finish(hit);
   const close=suggest(p,v);if(close)return offer(close,()=>judge(v));
   judge(v)};
@@ -329,6 +388,7 @@ $("fbsend").onclick=async()=>{
 setInterval(()=>{if(!$("home").hidden){if(playable()!==shownDay)home();else renderNote()}},20000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncClock().then(()=>{if(!$("home").hidden)home()})});
 try{Shop.init()}catch{}
+try{if(localStorage.getItem(EGG_KEY)){localStorage.removeItem(EGG_KEY);setTimeout(()=>Ach.grant("reboot"),700)}}catch{}
 try{const sl=document.querySelector("h1>span:not(.beta)");if(sl)sl.addEventListener("click",()=>Ach.grant("slash"))}catch{}
 home();
 syncClock().then(()=>{if(!$("home").hidden)home()});

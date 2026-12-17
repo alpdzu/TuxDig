@@ -352,6 +352,7 @@ return{
     if(calm()){depth=to;pose="cheer";react=TIERS.indexOf(gain);poseAt=now;draw(now);tag.hidden=false;sfx("arrive",TIERS.indexOf(gain));done();return}
     pose="dig";poseAt=now;anim={from,to,gain,start:now,ms:900+gain*18,seen:new Set(),done};
     sfx("drill",anim.ms,gain);run()},
+  dance(ms=5000){const end=performance.now()+ms,go=()=>{if(performance.now()>end||box.hidden)return;pose="cheer";react=4;poseAt=performance.now();run();setTimeout(go,CHEER()*.9)};go()},
   redraw(){if(!box.hidden&&!raf)draw(performance.now())}
 }})();
 function frame(){const v=window.visualViewport,r=document.documentElement.style;
