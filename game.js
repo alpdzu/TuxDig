@@ -1,6 +1,7 @@
 const PTS=[10,25,45,70,100],TIER=["preinstalled","in the repos","from the AUR","built from source","lost in a mailing list"];
 let SECS=25;const N=7,$=id=>document.getElementById(id);
-const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calm=()=>{const c=document.documentElement.dataset.calm;return c==="1"?true:c==="0"?false:matchMedia("(prefers-reduced-motion: reduce)").matches};
+try{const m=localStorage.getItem("tuxdig.motion");if(m==="reduce")document.documentElement.dataset.calm="1";else if(m==="full")document.documentElement.dataset.calm="0"}catch{}
 function countUp(el,to,fmt,ms=600){if(calm()||!to){el.textContent=fmt(to);return}const s=performance.now();(function f(n){const k=Math.min(1,(n-s)/ms);el.textContent=fmt(Math.round(to*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f)})(s)}
 let misses=0;
 function nope(){Dig.no();if(++misses===5)Ach.grant("notfound");const f=$("f");f.classList.remove("nope");void f.offsetWidth;f.classList.add("nope");Sfx.nope()}
@@ -42,7 +43,7 @@ const mem={};
 const fixPts=v=>{if(v&&v.results)v.results.forEach(r=>{r.pts=r.hit?PTS[r.hit.tier]:0});return v}; // points always follow the tier, so saves from the short-lived v5.0 (which counted 100 to 1,000) read correctly
 const store={get(d,h=HARD){const k=(h?"h":"")+d;try{return fixPts(JSON.parse(localStorage.getItem(skFor(h)+d)))||fixPts(mem[k])||null}catch{return fixPts(mem[k])||null}},set(d,v,h=HARD){const k=(h?"h":"")+d;mem[k]=v;try{localStorage.setItem(skFor(h)+d,JSON.stringify(v))}catch{}}};
 let run,day,i,results,deadline,timer,label,doneAt,shownDay=-1;
-function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop","set"].forEach(s=>$(s).hidden=s!==id)}
+function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop","set","statpg"].forEach(s=>$(s).hidden=s!==id)}
 const total=r=>r.reduce((s,x)=>s+x.pts,0);
 const rankOf=s=>s>=500?"Kernel maintainer":s>=350?"Compiles for fun":s>=220?"Daily driver":s>=100?"Dual booter":"Live USB tourist";
 function dayLabel(d){const s=store.get(d);return s&&s.results.length===N?`${total(s.results)} m`:s?"resume":"play"}
@@ -58,6 +59,7 @@ function snapFor(h){const days=[];DAYS.forEach((_,d)=>{const s=store.get(d,h);if
 function snap(){const n=snapFor(false);n.hard=snapFor(true);return n} // normal days, plus a hard mode copy for the hard mode achievements
 const checkAch=()=>Ach.check(snap());
 function achOpen(){show("ach");Ach.render($("achgrid"),$("achfill"),$("achcount"))}
+$("statmore").onclick=()=>{renderStatPage();show("statpg")};$("statback").onclick=()=>home();
 $("achbtn").onclick=achOpen;$("achback").onclick=home;
 function renderStats(){
   const s=stats(),box=$("stats");box.hidden=!s.played&&!s.totalM;if(box.hidden)return;
@@ -69,9 +71,23 @@ function renderStreak(){
   if(!s.played){b.hidden=true;return}
   b.hidden=false;const risk=s.cur>0&&now===today()&&!done;
   b.className="streak"+(s.cur>0?" lit":"")+(risk?" risk":"");
+  b.dataset.tier=s.cur>=30?4:s.cur>=14?3:s.cur>=7?2:s.cur>=1?1:0; // the flame grows and changes colour with the streak
+  b.style.setProperty("--fs",(1+Math.min(s.cur,30)/30*1.4).toFixed(2)+"em");
   b.replaceChildren();const f=document.createElement("span"),t=document.createElement("span");f.className="flame";f.textContent="\ud83d\udd25";f.setAttribute("aria-hidden","true");
   t.textContent=s.cur>0?`${s.cur}-day streak${risk?`. Play Day ${now+1} to keep it going.`:s.cur===s.bestRun&&s.cur>1?". Your best yet.":"."}`:"No streak right now. Finish today's day to start one.";
   b.append(f,t)}
+function renderStatPage(){
+  const sn=snapFor(HARD),s=sn.st,days=sn.days.slice().sort((a,b)=>a.d-b.d),all=days.flatMap(d=>d.r);
+  $("statmode").textContent=HARD?"Hard mode stats.":"Normal mode stats. Switch mode on the menu to see hard mode.";
+  const hits=all.filter(r=>r.hit).length,avg=days.length?Math.round(s.totalM/Math.max(1,days.length)):0;
+  const tiles=[["Current streak",s.cur],["Best streak",s.bestRun],["Days finished",days.length],["Total depth",s.totalM+" m"],["Average day",days.length?avg+" m":"none yet"],["Best day",s.best?s.best+" m":"none yet"],["Answers found",all.length?Math.round(hits/all.length*100)+"%":"none yet"],["Achievements",Ach.count()+" / "+Ach.total]];
+  if(s.rare)tiles.push(["Rarest find",s.rare.name,s.rare.tier]);
+  $("stiles").replaceChildren(...tiles.map(([l,v,t])=>{const d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");d.className="tile";b.textContent=v;sp.textContent=l;if(t!==undefined){d.style.borderColor=`var(--t${t+1})`;b.style.color=`var(--t${t+1})`}d.append(b,sp);return d}));
+  const max=Math.max(1,...Object.values(PTS).map(Number),0)*N,bars=days.slice(-30);
+  $("sbars").replaceChildren(...(bars.length?bars.map(d=>{const e=document.createElement("div"),sp=document.createElement("span");e.className="bar";e.style.height=Math.max(2,Math.round(d.m/max*100))+"%";e.title=`Day ${d.d+1}: ${d.m} m`;sp.textContent=d.d+1;e.append(sp);return e}):[Object.assign(document.createElement("span"),{textContent:"Finish a day to see your depth here.",className:"small"})]));
+  const cnt=[0,0,0,0,0],miss=all.length-hits;all.forEach(r=>{if(r.hit)cnt[r.hit.tier]++});
+  const mx=Math.max(1,miss,...cnt),rows=cnt.map((c,t)=>[TIER[t][0].toUpperCase()+TIER[t].slice(1)+" · "+PTS[t]+" m",c,`var(--t${t+1})`]).concat([["Missed",miss,"var(--dim)"]]);
+  $("stier").replaceChildren(...rows.map(([l,c,col])=>{const r=document.createElement("div"),a=document.createElement("span"),w=document.createElement("div"),i=document.createElement("i"),n=document.createElement("em");r.className="trow";a.textContent=l;i.style.width=Math.max(0,c/mx*100)+"%";i.style.background=col;if(!c)i.style.minWidth="0";w.append(i);n.textContent=c;r.append(a,w,n);return r}))}
 function renderNote(){
   const t=today(),last=DAYS.length-1;
   if(t>=last&&!UNLOCK_ALL){$("note").textContent=t>last?"That is every question so far. New days are coming soon, and older days are still here.":"This is the newest day. More are coming soon.";return}
@@ -314,7 +330,7 @@ function fetchCard(){
     pre.append(line,document.createTextNode("\n"))});
   return pre}
 function matrix(ms){
-  const c=$("rain");c.hidden=false;if(matchMedia("(prefers-reduced-motion: reduce)").matches){setTimeout(()=>{c.hidden=true},ms);return}
+  const c=$("rain");c.hidden=false;if(calm()){setTimeout(()=>{c.hidden=true},ms);return}
   const x=c.getContext("2d"),dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight,fs=16;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
   const drops=Array.from({length:Math.ceil(W/fs)},()=>Math.random()*-20),ch="01\u30a2\u30a4\u30a6\u30a8\u30aa\u30ab\u30ad\u30af\u30b1\u30b3/#$%<>{}~",end=performance.now()+ms;let last=0;
   const f=t=>{if(t>end){c.hidden=true;x.clearRect(0,0,W,H);return}
@@ -346,6 +362,21 @@ $("back").onclick=()=>{if(busy)return;openLeave()};
 $("stay").onclick=closeLeave;
 $("goback").onclick=()=>{$("leave").hidden=true;paused=0;quiet();home()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("leave").hidden)closeLeave()});
+document.addEventListener("keydown",e=>{ // keyboard shortcuts
+  if(e.ctrlKey||e.metaKey||e.defaultPrevented||!$("egg").hidden)return;
+  const body=document.body,play=body.classList.contains("playing"),typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName),home_=!$("home").hidden;
+  if(!$("leave").hidden)return;
+  if(e.key==="Escape"){if(play){if(!busy&&!$("back").hidden)e.preventDefault(),$("back").click()}else if(!home_&&$("fb").hidden){e.preventDefault();home()}return}
+  if(e.altKey&&!e.shiftKey){const k=e.key.toLowerCase();
+    if(k==="s"&&play&&!busy){e.preventDefault();$("skip").click()}
+    else if(k==="m"){e.preventDefault();$("snd").click()}
+    else if(k==="a"&&!play){e.preventDefault();achOpen()}
+    else if(k==="i"&&!play){e.preventDefault();renderStatPage();show("statpg")}
+    return}
+  if(typing||e.altKey)return;
+  if(e.key==="/"&&play){e.preventDefault();$("a").focus()}
+  else if(e.key==="?"&&!play){e.preventDefault();show("set")}
+  else if(e.key==="Enter"&&home_&&e.target===document.body){$("today").click()}});
 $("skip").onclick=()=>{quiet();Ach.grant("sigint");finish(null)};
 $("next").onclick=()=>{if(++i<N)ask();else end()};
 $("again").onclick=home;
@@ -402,6 +433,10 @@ $("snd").onclick=()=>{Sfx.toggle();sndLabel()};sndLabel();
   vol.value=Math.round(o.vol*100);volv.textContent=vol.value+"%";
   vol.oninput=()=>{Sfx.set("vol",vol.value/100);volv.textContent=vol.value+"%"};
   $("togs").replaceChildren(...TG.map(([k,t])=>{const l=document.createElement("label"),c=document.createElement("input");l.className="tog";c.type="checkbox";c.checked=o[k]!==false;c.onchange=()=>Sfx.set(k,c.checked);l.append(c,document.createTextNode(t));return l}));
+  const mo=$("motion");try{mo.value=localStorage.getItem("tuxdig.motion")||"auto"}catch{}
+  mo.onchange=()=>{try{localStorage.setItem("tuxdig.motion",mo.value)}catch{}const r=document.documentElement;if(mo.value==="reduce")r.dataset.calm="1";else if(mo.value==="full")r.dataset.calm="0";else delete r.dataset.calm};
+  const KEYS=[["Esc","Open the menu while playing, or go back from any other screen"],["/","Jump to the answer box"],["Alt + S","Skip the prompt"],["Alt + M","Mute or unmute"],["Alt + A","Open achievements"],["Alt + I","Open your stats"],["Enter","Play today's day, when you are on the menu"],["?","Open settings and this list"]];
+  $("keys").replaceChildren(...KEYS.flatMap(([k,d])=>{const a=document.createElement("dt"),b=document.createElement("dd"),kb=document.createElement("kbd");kb.textContent=k;a.append(kb);b.textContent=d;return[a,b]}));
   $("setlink").onclick=()=>show("set");$("setback").onclick=()=>home();$("sndtest").onclick=()=>{Sfx.result(3);Sfx.ach(2)}}
 
 // Suggest an answer: ask a few questions from days that are not coming up soon, and save new answers.

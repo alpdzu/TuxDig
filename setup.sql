@@ -336,6 +336,7 @@ insert into ach_values(id, pts) values
   ('hats', 75),
   ('dress', 20),
   ('hopper', 40),
+  ('zoo', 40),
   ('spend', 40),
   ('look', 10),
   ('theme', 10),
@@ -425,7 +426,12 @@ insert into shop_items(id, cost) values
   ('distro_manjaro', 150),
   ('distro_gentoo', 200),
   ('distro_nixos', 200),
-  ('distro_kali', 200)
+  ('distro_kali', 200),
+  ('pet_duck', 120),
+  ('pet_chick', 120),
+  ('pet_seal', 150),
+  ('pet_cat', 150),
+  ('pet_robot', 200)
 on conflict (id) do update set cost = excluded.cost;
 -- END GENERATED
 

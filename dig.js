@@ -36,7 +36,7 @@ const DISTRO={ubuntu:["#e95420","U","#fff"],debian:["#d70a53","D","#fff"],arch:[
 const SKINS={default:["#34507e","#2a426a","#f6f3ea"],arctic:["#6f9cc8","#5a86b0","#ffffff"],rose:["#b5587a","#9a4766","#ffeef3"],shadow:["#2b2f3d","#20232f","#c9cbd6"],mint:["#3f9a85","#2f806d","#effcf7"],ember:["#c2562a","#a2441f","#fff0d8"],golden:["#d9a912","#b98c0a","#fff6c8"],lavender:["#8a78c8","#7060ae","#f3effc"],coral:["#e0705a","#c45a46","#fff1ea"],lime:["#78a82a","#638f1f","#f6fbe0"],snow:["#dfe8f2","#c4d1e0","#ffffff"],midnight:["#2a2158","#1f1845","#d9d3ff"],cyber:["#7b2fd0","#5f22a8","#e8ffe6"]};
 const SCARVES={red:["#d9453b"],blue:["#2f6fe0"],green:["#2f9e5b"],yellow:["#f4c430"],purple:["#8a4fd0"],rainbow:["#e0443a","#f29a2e","#f4d03f","#3fae5a","#3a7bd5","#8a4fd0"],candy:["#d9453b","#ffffff","#d9453b","#ffffff"],orange:["#ee7b30"],pink:["#ec6fa8"],teal:["#2aa6a0"],black:["#2b2b33"],tuxedo:["#2b2f3d","#ffffff","#2b2f3d","#ffffff"],sunset:["#ee7b30","#ec6fa8","#8a4fd0"],sea:["#2f6fe0","#ffffff","#2f6fe0","#ffffff"]};
 const TIERS=[10,25,45,70,100];
-const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calm=()=>{const c=document.documentElement.dataset.calm;return c==="1"?true:c==="0"?false:matchMedia("(prefers-reduced-motion: reduce)").matches};
 const sfx=(f,...a)=>{try{window.Sfx&&window.Sfx[f](...a)}catch{}};
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const hs=n=>{n=Math.sin(n*127.1+311.7)*43758.5453;return n-Math.floor(n)};
@@ -147,6 +147,15 @@ function drillArt(t,spin){ // y = 0 is the floor; a hand drill with a T handle, 
   rect(-7,-18,14,8.5,"#e8892b");rect(-7,-13.5,14,2,"#c46f1a");rect(-4.5,-16.8,9,1.3,"#f6b45e");
   rect(-1.3,-20.5,2.6,3,"#5a6577");
   rect(-12.5,-23.6,25,3.4,"#4a3322");rect(-12.5,-23.6,4.2,3.4,"#2e1f14");rect(8.3,-23.6,4.2,3.4,"#2e1f14")}
+function pet(k,t,ps,hop){ // a small companion who stands left of him on the floor, facing him
+  const bob=ps==="cheer"?hop*.55:Math.sin(t/420)*.9;
+  g.save();g.translate(-33,10+bob);g.scale(.85,.85);
+  if(k==="duck"){oval(0,-6,9,6,"#ffd23f");oval(-2,-6,4.5,3,"#f0b800");dot(7,-14,5,"#ffd23f");oval(12.2,-13,3.2,1.7,"#ff8a1f");dot(8,-15.2,1,"#1d1d1d");oval(5,0,3,1.2,"#ff8a1f");oval(-3,0,3,1.2,"#ff8a1f")}
+  else if(k==="chick"){oval(0,-9,7.5,9,"#2b2f3a");oval(1,-7,4.8,6.6,"#f4f6fa");dot(0,-14,.1,"#000");dot(1.5,-13,1.3,"#fff");dot(5,-13,1.3,"#fff");dot(2,-13,.6,"#111");dot(5.4,-13,.6,"#111");oval(5.5,-10.5,2.6,1.2,"#f5a623");oval(-2,0,3,1.2,"#f5a623");oval(3,0,3,1.2,"#f5a623")}
+  else if(k==="seal"){oval(0,-6,12,6,"#9aa7b8");oval(-12,-2.5,4.5,2,"#8795a8");oval(3,-1.5,4,1.8,"#8795a8");dot(10,-10,5,"#9aa7b8");dot(14.5,-9.2,1.5,"#222");dot(11,-12,1,"#111");oval(10,-7.5,4,1.5,"#e6ecf3")}
+  else if(k==="cat"){g.strokeStyle="#c97a28";g.lineWidth=2.6;g.lineCap="round";g.beginPath();g.moveTo(-8,-6);g.quadraticCurveTo(-15,-8,-12,-16+Math.sin(t/300)*2);g.stroke();oval(0,-7,9,6,"#e8943a");dot(8,-13,5,"#e8943a");g.fillStyle="#e8943a";g.beginPath();g.moveTo(4.5,-16);g.lineTo(5.5,-22);g.lineTo(8.5,-17.5);g.fill();g.beginPath();g.moveTo(9,-17.5);g.lineTo(11.5,-22);g.lineTo(12.5,-15.5);g.fill();dot(9.8,-13.5,.9,"#1d1d1d");dot(12.6,-12.5,.9,"#d96b6b");oval(5,0,3,1.2,"#c97a28");oval(-3,0,3,1.2,"#c97a28")}
+  else if(k==="robot"){g.fillStyle="#8fa3b8";g.fillRect(-7,-16,14,11);g.fillStyle="#6d8196";g.fillRect(-5,-5,10,4);g.strokeStyle="#6d8196";g.lineWidth=1.6;g.beginPath();g.moveTo(0,-16);g.lineTo(0,-21);g.stroke();dot(0,-22,1.8,Math.floor(t/500)%2?"#ff5a4f":"#8a2a25");dot(-2.6,-11.5,1.8,"#7fe0ff");dot(3,-11.5,1.8,"#7fe0ff");g.fillStyle="#2a3440";g.fillRect(-3,-7.8,6,1.2);dot(-4,-1,2.6,"#2a3440");dot(4,-1,2.6,"#2a3440")}
+  g.restore()}
 function penguin(t,ps,pt){ // y = 0 is the floor the drill touches
   const dig=ps==="dig",cheer=ps==="cheer",shrug=ps==="shrug",idle=!dig&&!cheer&&!shrug,u3=idle&&urg>=3,u2=idle&&urg>=2,u1=idle&&urg>=1;
   const [cb,cf,cv]=SKINS[look.skin]||SKINS.default,sc=SCARVES[look.scarf]||SCARVES.red;
@@ -161,6 +170,7 @@ function penguin(t,ps,pt){ // y = 0 is the floor the drill touches
   // checking his watch: the left flipper comes up now and then while he waits
   const wc=u1&&!u3?(t%(u2?2000:3200))/(u2?2000:3200):1,wRaise=wc<.62?Math.sin(Math.min(1,wc/.12)*Math.PI/2)*(wc>.5?1-(wc-.5)/.12:1):0;
   const blink=idle&&(t%3300)<130,glance=idle&&!u1?(Math.sin(t/1900)>.93?1.4:0):0;
+  if(look.pet&&!dig)pet(look.pet,t,ps,hop);
   g.save();g.translate(0,bob+hop-20);g.rotate(rot);g.translate(0,20);g.scale(1,sy);g.translate(0,15); // his feet stand on the floor; the drill is held in front of him
   const held=dig||(idle&&!u3);
   const tap=u1?Math.max(0,Math.sin(t/(u3?60:u2?95:170)))*(u3?4.5:3.6):0;

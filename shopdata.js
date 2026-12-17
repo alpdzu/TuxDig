@@ -7,7 +7,8 @@ const SHOP_SLOTS=[
  {id:"skin",name:"Colours",free:"default",freeName:"Classic blue"},
  {id:"face",name:"Face",free:"none",freeName:"Nothing"},
  {id:"look",name:"Menu looks",free:"classic",freeName:"Classic"},
- {id:"distro",name:"Distro skins",free:"none",freeName:"No badge"}];
+ {id:"distro",name:"Distro skins",free:"none",freeName:"No badge"},
+ {id:"pet",name:"Pets",free:"none",freeName:"No pet"}];
 const SHOP_ITEMS=[
  {slot:"hat",key:"beanie",name:"Beanie",cost:75},{slot:"hat",key:"party",name:"Party hat",cost:100},{slot:"hat",key:"bunny",name:"Bunny ears",cost:125},
  {slot:"hat",key:"santa",name:"Santa hat",cost:125},{slot:"hat",key:"chef",name:"Chef hat",cost:140},{slot:"hat",key:"flowers",name:"Flower crown",cost:160},
@@ -37,5 +38,8 @@ const SHOP_ITEMS=[
  {slot:"distro",key:"arch",name:"Arch",cost:150,c:["#0f6fa3","#5cc0f2"]},{slot:"distro",key:"fedora",name:"Fedora",cost:150,c:["#2b5aa0","#7fb0ee"]},
  {slot:"distro",key:"mint",name:"Mint",cost:150,c:["#4a8a14","#9be25a"]},{slot:"distro",key:"suse",name:"openSUSE",cost:150,c:["#4c8a0e","#9ae04a"]},
  {slot:"distro",key:"manjaro",name:"Manjaro",cost:150,c:["#1f8f45","#5be08a"]},{slot:"distro",key:"gentoo",name:"Gentoo",cost:200,c:["#54487a","#b4a7e6"]},
- {slot:"distro",key:"nixos",name:"NixOS",cost:200,c:["#3b64a8","#8fb8ee"]},{slot:"distro",key:"kali",name:"Kali",cost:200,c:["#1f55c4","#7aa2ff"]}
+ {slot:"distro",key:"nixos",name:"NixOS",cost:200,c:["#3b64a8","#8fb8ee"]},{slot:"distro",key:"kali",name:"Kali",cost:200,c:["#1f55c4","#7aa2ff"]},
+ // pets stand next to the penguin whenever he is not digging
+ {slot:"pet",key:"duck",name:"Rubber duck",cost:120},{slot:"pet",key:"chick",name:"Baby penguin",cost:120},{slot:"pet",key:"seal",name:"Seal pup",cost:150},
+ {slot:"pet",key:"cat",name:"Cat",cost:150},{slot:"pet",key:"robot",name:"Robot",cost:200}
 ].map(x=>({...x,id:x.slot+"_"+x.key}));

@@ -16,7 +16,7 @@ const points=()=>Math.max(0,earned()-spent());
 const has=id=>owned().includes(id);
 const slotOf=s=>SHOP_SLOTS.find(x=>x.id===s);
 const wearing=slot=>{const k=st.eq[slot];return k&&has(slot+"_"+k)?k:slotOf(slot).free};
-const outfit=()=>({hat:wearing("hat"),scarf:wearing("scarf"),skin:wearing("skin"),face:wearing("face"),distro:wearing("distro")});
+const outfit=()=>({hat:wearing("hat"),scarf:wearing("scarf"),skin:wearing("skin"),face:wearing("face"),distro:wearing("distro"),pet:wearing("pet")});
 const G=id=>{try{Ach.grant(id)}catch{}};
 function dark(){const r=document.documentElement;return r.dataset.skin==="dark"||(!r.dataset.skin&&matchMedia("(prefers-color-scheme: dark)").matches)}
 function applyLook(){const r=document.documentElement.style,open=!$("shop").hidden,k=(pv.look!==undefined&&open)?pv.look:wearing("look");let it=BY["look_"+k];
@@ -28,6 +28,7 @@ function checks(){const o=owned();
   if(SHOP_ITEMS.filter(x=>x.slot==="hat").every(x=>o.includes(x.id)))G("hats");
   if(spent()>=1000)G("spend");
   if(o.filter(id=>id.startsWith("distro_")).length>=5)G("hopper");
+  if(o.filter(id=>id.startsWith("pet_")).length>=3)G("zoo");
   const w=outfit();if(w.hat!=="hardhat"&&w.scarf!=="red"&&w.skin!=="default"&&w.face!=="none")G("dress")}
 // ---- server sync ----
 let timer=0;
@@ -57,7 +58,7 @@ function wear(slot,key){delete pv[slot];st.eq[slot]=key;save();msg="";applyOutfi
 // ---- the screen ----
 let tab="hat",rafId=0,pv={}; // pv: items being tried on, not owned, cleared when the shop closes
 const shown=slot=>pv[slot]!==undefined?pv[slot]:wearing(slot);
-const preOutfit=()=>({...outfit(),...Object.fromEntries(["hat","scarf","skin","face","distro"].filter(k=>pv[k]!==undefined).map(k=>[k,pv[k]]))});
+const preOutfit=()=>({...outfit(),...Object.fromEntries(["hat","scarf","skin","face","distro","pet"].filter(k=>pv[k]!==undefined).map(k=>[k,pv[k]]))});
 function clearTry(){if(Object.keys(pv).length){pv={};applyLook()}}
 function dpr(c,w,h){const k=Math.min(devicePixelRatio||1,2);c.width=w*k;c.height=h*k;c.style.width=w+"px";c.style.height=h+"px";const x=c.getContext("2d");x.setTransform(k,0,0,k,0,0);return x}
 function drawMain(){const c=$("shopview");if(!c||$("shop").hidden){rafId=0;return}

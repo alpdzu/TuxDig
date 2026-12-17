@@ -79,6 +79,7 @@ const DEFS=[
  {id:"hats",ic:"^",n:"Hat collector",d:"Own every hat in the shop.",r:4},
  {id:"dress",ic:"fit",n:"Dressed up",d:"Wear a hat, a scarf, a colour and something on your face at once.",r:2},
  {id:"hopper",ic:"5x",n:"Distro hopper",d:"Own five distro skins.",r:3},
+ {id:"zoo",ic:"3x",n:"Zoo keeper",d:"Own three pets.",r:3},
  {id:"spend",ic:"1k",n:"Big spender",d:"Spend 1,000 points in the shop.",r:3},
  {id:"look",ic:"UI",n:"Interior design",d:"Change the look of the menu in the shop.",r:1},
  {id:"theme",ic:"Aa",n:"Light switch",d:"Switch the theme from the menu.",r:1},
