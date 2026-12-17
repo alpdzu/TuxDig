@@ -37,12 +37,18 @@ const api={
     o.connect(f);f.connect(g);g.connect(out);o.start(t);lfo.start(t);o.stop(t+d+.05);lfo.stop(t+d+.05);
     noise({dur:d,vol:.12,f0:500,f1:2200,q:.8});
     const n=Math.floor(d*6);for(let i=0;i<n;i++)noise({dur:.05,vol:.07,f0:3000,type:"highpass",delay:i*d/n+Math.random()*.03})},
+  // Graded by rarity: tier 0 is a small dull thud, tier 4 is a full fanfare with a boom.
   arrive(tier){
-    const heavy=(tier+1)/5;
-    tone(130,{dur:.28,vol:.45,to:42});noise({dur:.18,vol:.16+.2*heavy,f0:900,f1:120,type:"lowpass",q:.7});
     if(tier<0)return;
-    for(let i=0;i<=tier;i++){tone(NOTES[i],{type:"triangle",dur:.4,vol:.12,delay:.1+i*.075});if(tier>=3)tone(NOTES[i]*2,{dur:.3,vol:.05,delay:.1+i*.075})}
-    if(tier>=4){tone(70,{dur:.8,vol:.4,to:30});noise({dur:.5,vol:.05,f0:6000,type:"highpass",delay:.3});for(let i=5;i<9;i++)tone(NOTES[i],{dur:.25,vol:.07,delay:.5+(i-5)*.06})}},
+    const u=tier/4;
+    tone(150-30*u,{dur:.22+.1*u,vol:.14+.34*u,to:50});noise({dur:.14+.1*u,vol:.05+.22*u,f0:900,f1:120,type:"lowpass",q:.7});
+    if(tier===0){tone(392,{type:"triangle",dur:.18,vol:.07,delay:.08,to:330});return}
+    if(tier===1){[0,2].forEach((k,j)=>tone(NOTES[k],{type:"triangle",dur:.3,vol:.1,delay:.08+j*.1}));return}
+    const seq=tier===2?[0,2,4]:tier===3?[0,2,4,5,7]:[0,2,4,5,7,8];
+    seq.forEach((k,j)=>{const d=.08+j*(tier===4?.07:.08);tone(NOTES[k],{type:"triangle",dur:.45,vol:.12+.02*tier,delay:d});if(tier>=3)tone(NOTES[k]*2,{dur:.3,vol:.05,delay:d})});
+    const end=.08+seq.length*.08;
+    if(tier>=3){[0,2,4].forEach(k=>tone(NOTES[k+2],{type:"triangle",dur:.9,vol:.09,delay:end}));noise({dur:.6,vol:.05,f0:6000,type:"highpass",delay:end-.05})}
+    if(tier>=4){tone(70,{dur:1,vol:.45,to:28});tone(1760,{dur:.5,vol:.05,delay:end+.1});tone(2093,{dur:.6,vol:.04,delay:end+.2});for(let i=0;i<10;i++)noise({dur:.04,vol:.05,f0:5000+i*400,type:"highpass",delay:end+.1+i*.05})}},
   ambient(depth){
     ambOn=true;const c=live();if(!c)return;
     if(!amb){const src=c.createBufferSource();src.buffer=noiseBuf;src.loop=true;const f=c.createBiquadFilter();f.type="lowpass";const g=c.createGain();g.gain.value=0;
