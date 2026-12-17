@@ -50,7 +50,7 @@ function renderStats(){
   const s=stats(),box=$("stats");box.hidden=!s.played&&!s.totalM;if(box.hidden)return;
   const tiles=[["Current streak",s.cur+(s.cur===1?" day":" days")],["Best streak",s.bestRun+(s.bestRun===1?" day":" days")],["Days finished",String(s.played)],["Total depth",s.totalM+" m"],["Best day",s.best?s.best+" m":"none yet"]];
   if(s.rare)tiles.push(["Rarest find",s.rare.name,s.rare.tier]);
-  $("tiles").replaceChildren(...tiles.map(([l,v,t])=>{const d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");d.className="tile";b.textContent=v;sp.textContent=t!==undefined?`${l} · ${TIER[t]}`:l;if(t!==undefined)d.style.borderColor=`var(--t${t+1})`;d.append(b,sp);return d}))}
+  $("tiles").replaceChildren(...tiles.map(([l,v,t])=>{const d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");d.className="tile";b.textContent=v;sp.textContent=l;if(t!==undefined){d.style.borderColor=`var(--t${t+1})`;b.style.color=`var(--t${t+1})`;d.title=TIER[t]}d.append(b,sp);return d}))}
 function renderNote(){
   const t=today(),last=DAYS.length-1;
   if(t>=last&&!UNLOCK_ALL){$("note").textContent=t>last?"That is every question so far. New days are coming soon, and older days are still here.":"This is the newest day. More are coming soon.";return}
