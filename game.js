@@ -56,6 +56,14 @@ function renderStats(){
   const tiles=[["Current streak",s.cur+(s.cur===1?" day":" days")],["Best streak",s.bestRun+(s.bestRun===1?" day":" days")],["Days finished",String(s.played)],["Total depth",s.totalM+" m"],["Best day",s.best?s.best+" m":"none yet"]];
   if(s.rare)tiles.push(["Rarest find",s.rare.name,s.rare.tier]);
   $("tiles").replaceChildren(...tiles.map(([l,v,t])=>{const d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");d.className="tile";b.textContent=v;sp.textContent=l;if(t!==undefined){d.style.borderColor=`var(--t${t+1})`;b.style.color=`var(--t${t+1})`;d.title=TIER[t]}d.append(b,sp);return d}))}
+function renderStreak(){
+  const s=stats(),b=$("streakb"),now=playable(),st=store.get(now),done=st&&st.results.length===N;
+  if(!s.played){b.hidden=true;return}
+  b.hidden=false;const risk=s.cur>0&&now===today()&&!done;
+  b.className="streak"+(s.cur>0?" lit":"")+(risk?" risk":"");
+  b.replaceChildren();const f=document.createElement("span"),t=document.createElement("span");f.className="flame";f.textContent="\ud83d\udd25";f.setAttribute("aria-hidden","true");
+  t.textContent=s.cur>0?`${s.cur}-day streak${risk?`. Play Day ${now+1} to keep it going.`:s.cur===s.bestRun&&s.cur>1?". Your best yet.":"."}`:"No streak right now. Finish today's day to start one.";
+  b.append(f,t)}
 function renderNote(){
   const t=today(),last=DAYS.length-1;
   if(t>=last&&!UNLOCK_ALL){$("note").textContent=t>last?"That is every question so far. New days are coming soon, and older days are still here.":"This is the newest day. More are coming soon.";return}
@@ -68,7 +76,7 @@ function home(){clearInterval(timer);show("home");Dig.hide();$("logbox").hidden=
   b.className="main big"+(done?" done":"");b.onclick=()=>start(now);
   $("olderbtn").hidden=now===0;$("older").hidden=true;$("olderbtn").setAttribute("aria-expanded","false");$("olderbtn").textContent="Play older days";
   $("older").replaceChildren(...[...Array(now).keys()].reverse().map(d=>{const o=document.createElement("button");o.textContent=`Day ${d+1} · ${dayLabel(d)}`;o.onclick=()=>start(d);return o}));
-  $("helplink").hidden=!Api.on;$("achbtn").textContent=`Achievements \u00b7 ${Ach.count()}/${Ach.total}`;renderStats();renderNote();checkAch();$("achbtn").textContent=`Achievements \u00b7 ${Ach.count()}/${Ach.total}`}
+  $("helplink").hidden=!Api.on;$("achbtn").textContent=`Achievements \u00b7 ${Ach.count()}/${Ach.total}`;renderStats();renderStreak();renderNote();checkAch();$("achbtn").textContent=`Achievements \u00b7 ${Ach.count()}/${Ach.total}`}
 $("olderbtn").onclick=()=>{const open=$("older").hidden;$("older").hidden=!open;$("olderbtn").setAttribute("aria-expanded",String(open));$("olderbtn").textContent=open?"Hide older days":"Play older days"};
 function save(){store.set(day,{results,deadline,doneAt})}
 function start(d){
@@ -93,7 +101,7 @@ function finish(hit){
   $("rq").textContent=p.q;$("dug").hidden=true;$("next").hidden=true;
   $("digging").hidden=false;{const c=document.querySelector("#reveal .card");c.style.boxShadow="";c.style.borderColor=""}$("digging").textContent=hit?`${hit.name}! Digging…`:"";
   Dig.go(results,()=>{
-    $("digging").hidden=true;$("dug").hidden=false;countUp($("pts"),pts,v=>"+"+v+" m");
+    $("digging").hidden=true;$("dug").hidden=false;countUp($("pts"),pts,v=>"+"+v+" m");Sfx.result(hit?hit.tier:-1);
     $("tier").textContent=hit?`${hit.name}: ${TIER[hit.tier]}${hit.ai?" (checked by Claude)":""}`:"No answer this time";
     $("tier").style.color=hit?`var(--t${hit.tier+1})`:"var(--bad)";
     {const c=document.querySelector("#reveal .card"),col=hit?`var(--t${hit.tier+1})`:"var(--bad)";c.style.borderColor=col;if(hit&&hit.tier>=2)c.style.boxShadow=`0 0 ${12+hit.tier*8}px ${col}`}
@@ -146,7 +154,7 @@ function end(){
   const sum=total(results),d=day;show("end");Dig.overview(results);$("hud").textContent=label;lb={day:null,all:null};
   countUp($("total"),sum,v=>v+" m",1400);Sfx.fanfare(sum);
   $("rank").textContent="Rank: "+rankOf(sum);
-  renderEnd();renderRows();$("logbox").hidden=true;$("copy").textContent="Copy result";$("copyfull").textContent="Copy with answers";$("shareb").hidden=!navigator.share;
+  renderEnd();renderRows();$("logbox").hidden=true;$("copy").textContent="Copy result";$("copyfull").textContent="Copy with answers";$("shareb").hidden=!navigator.share;$("shareimg").hidden=!(navigator.share&&navigator.canShare);
   const t=today(),last=DAYS.length-1;$("nextday").textContent=t>=last&&!UNLOCK_ALL?"New days are coming soon.":`Day ${t+2} unlocks at midnight UTC.`;
   if(Api.on)Api.submitScore(d,sum).then(()=>Promise.all([Api.dayRank(d,sum),Api.overallRank()])).then(([a,b])=>{if(day!==d||$("end").hidden)return;lb={day:a,all:b};renderEnd();if(a&&a.total>=10&&pct(a)<=10)Ach.grant("top")})}
 let busy=null; // AbortController while Claude is checking
@@ -212,6 +220,45 @@ $("skip").onclick=()=>{quiet();Ach.grant("sigint");finish(null)};
 $("next").onclick=()=>{if(++i<N)ask();else end()};
 $("again").onclick=home;
 if($("reset"))$("reset").onclick=()=>{const d=Math.min(today(),DAYS.length-1);delete mem[d];try{localStorage.removeItem("deeproot.linux.day"+d)}catch{}home()};
+function shareCanvas(){
+  const sum=total(results),st=stats(),css=getComputedStyle(document.documentElement),v=n=>css.getPropertyValue(n).trim(),W=1080,H=1480,c=document.createElement("canvas");c.width=W;c.height=H;
+  const g=c.getContext("2d"),M="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace",bg=v("--bg")||"#101729",fg=v("--fg")||"#e8ecf7",dim=v("--dim")||"#9aa5c0",pan=v("--panel")||"#18213a",line=v("--line")||"#2e3a5c",acc=v("--accent")||"#8ea6ff";
+  const T=[1,2,3,4,5].map(k=>v("--t"+k)||acc);
+  g.fillStyle=bg;g.fillRect(0,0,W,H);g.fillStyle=pan;g.strokeStyle=line;g.lineWidth=3;g.fillRect(36,36,W-72,H-72);g.strokeRect(36,36,W-72,H-72);
+  // depth strata along the left edge
+  for(let k=0;k<5;k++){g.fillStyle=T[k];g.globalAlpha=.9;g.fillRect(36,36+k*((H-72)/5),14,(H-72)/5)}g.globalAlpha=1;
+  g.textBaseline="alphabetic";g.font=`700 104px ${M}`;g.fillStyle=fg;g.fillText("tux",96,190);let x=96+g.measureText("tux").width;g.fillStyle=acc;g.fillText("/",x,190);x+=g.measureText("/").width;g.fillStyle=fg;g.fillText("dig",x,190);
+  const when=new Date(FIRST+day*864e5).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+  g.font=`500 38px ${M}`;g.fillStyle=dim;g.fillText(`Day ${day+1} \u00b7 ${when}`,100,252);
+  // penguin
+  const px=880,py=330,ell=(a,b,rx,ry,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(px+a,py+b,rx,ry,0,0,Math.PI*2);g.fill()};
+  ell(0,-70,74,96,"#34507e");ell(0,-58,50,66,"#f6f3ea");ell(-86,-80,16,48,"#2a426a");ell(86,-80,16,48,"#2a426a");ell(0,-176,58,52,"#34507e");ell(0,-166,44,34,"#f6f3ea");
+  g.fillStyle="#14203a";[-18,18].forEach(a=>{g.beginPath();g.arc(px+a,py-176,7,0,Math.PI*2);g.fill()});
+  g.fillStyle="#f0a03c";g.beginPath();g.moveTo(px-14,py-160);g.lineTo(px+14,py-160);g.lineTo(px,py-140);g.fill();ell(-30,12,26,10,"#f0a03c");ell(30,12,26,10,"#f0a03c");
+  g.fillStyle="#d9453b";g.fillRect(px-52,py-132,104,18);
+  g.fillStyle="#f4c430";g.beginPath();g.arc(px,py-206,52,Math.PI,0);g.fill();g.fillRect(px-62,py-208,124,12);
+  // total
+  g.fillStyle=fg;g.font=`700 190px ${M}`;g.fillText(`${sum} m`,92,530);
+  g.fillStyle=acc;g.font=`700 52px ${M}`;g.fillText(rankOf(sum),96,604);
+  // bars
+  const top=650,rh=80,bw=620;
+  results.forEach((r,k)=>{const y=top+k*rh,col=r.hit?T[r.hit.tier]:dim;
+    g.fillStyle=dim;g.font=`600 36px ${M}`;g.fillText(String(k+1),100,y+44);
+    g.fillStyle=line;g.fillRect(156,y+12,bw,44);
+    if(r.hit&&r.pts){g.fillStyle=col;g.fillRect(156,y+12,Math.max(14,bw*r.pts/100),44)}
+    g.fillStyle=r.hit?fg:dim;g.font=`700 38px ${M}`;g.textAlign="right";g.fillText(`+${r.pts} m`,W-100,y+46);g.textAlign="left"});
+  // streak and rank
+  const bits=[];if(st.cur>1)bits.push(`${st.cur}-day streak`);if(lb.day&&lb.day.total>=10)bits.push(`top ${pct(lb.day)}% ${day===today()?"today":"on day "+(day+1)}`);
+  g.font=`600 40px ${M}`;g.fillStyle=T[4];if(bits.length)g.fillText(bits.join(" \u00b7 "),96,top+7*rh+64);
+  g.fillStyle=dim;g.font=`500 32px ${M}`;g.fillText("Daily Linux trivia. Rarer answers dig deeper.",96,H-150);
+  g.fillStyle=acc;g.font=`700 46px ${M}`;g.fillText("tuxdig.com",96,H-90);
+  return c}
+function shareBlob(){return new Promise(ok=>{const c=shareCanvas();c.toBlob(b=>ok(b),"image/png")})}
+async function saveImage(){const b=await shareBlob();if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`tuxdig-day-${day+1}.png`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);Ach.grant("cat")}
+async function shareImage(){const b=await shareBlob();if(!b)return;const f=new File([b],`tuxdig-day-${day+1}.png`,{type:"image/png"});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:shareText()});Ach.grant("cat");return}}catch{return}
+  saveImage()}
+$("saveimg").onclick=saveImage;$("shareimg").onclick=shareImage;
 $("shareb").onclick=()=>{try{navigator.share({text:$("share").textContent})}catch{}};
 function doCopy(text,btn,label){const fail=()=>{$("share").textContent=text;getSelection().selectAllChildren($("share"));btn.textContent="Selected, now copy it"};
   try{navigator.clipboard.writeText(text).then(()=>{btn.textContent="Copied";Ach.grant("cat");setTimeout(()=>{btn.textContent=label},2200)},fail)}catch{fail()}}

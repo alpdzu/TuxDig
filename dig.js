@@ -2,7 +2,7 @@
 const Dig=(()=>{
 const box=document.getElementById("scene"),cv=box.querySelector("canvas"),tag=box.querySelector("#depth"),g=cv.getContext("2d");
 let depth=0,marks=[],raf=0,whole=false,W=0,H=0,S=3,Z=1,shake=0,punch=0,flash=0;
-let bits=[],stars=[],rings=[],conf=[],glints=[],anim=null,pose="idle",poseAt=0,lastDepthSound=0;
+let bits=[],stars=[],rings=[],conf=[],glints=[],anim=null,pose="idle",poseAt=0,react=0,lastDepthSound=0;
 const TIERS=[10,25,45,70,100];
 const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sfx=(f,...a)=>{try{window.Sfx&&window.Sfx[f](...a)}catch{}};
@@ -43,7 +43,7 @@ function penguin(t,ps,pt){ // y = 0 is the floor the drill touches
   const dig=ps==="dig",cheer=ps==="cheer",shrug=ps==="shrug";
   let bob=0,rot=0,hop=0,sy=1,flap=Math.sin(t/650)*.12;
   if(dig){bob=Math.sin(t/32)*2.2;rot=Math.sin(t/57)*.045;flap=Math.sin(t/48)*.55}
-  else if(cheer){const u=clamp(pt/1100);hop=-Math.abs(Math.sin(u*Math.PI*3))*20*(1-u);flap=2.2+Math.sin(t/70)*.3}
+  else if(cheer){const u=clamp(pt/CHEER());hop=-Math.abs(Math.sin(u*Math.PI*(2+react)))*(8+react*9)*(1-u*.7);flap=(.9+react*.4)+Math.sin(t/70)*.3;if(react>=4){const f=clamp(u/.45);rot=-(f<1?1-Math.pow(1-f,2):1)*Math.PI*2;hop-=Math.sin(f*Math.PI)*40}}
   else if(shrug){const u=clamp(pt/800);rot=Math.sin(u*Math.PI*4)*.1*(1-u);flap=.5*Math.sin(u*Math.PI)}
   else sy=1+Math.sin(t/430)*.012;
   const blink=!dig&&!cheer&&(t%3300)<130;
@@ -62,13 +62,24 @@ function penguin(t,ps,pt){ // y = 0 is the floor the drill touches
     else if(blink){g.beginPath();g.moveTo(x-2.5,-52);g.lineTo(x+2.5,-52);g.stroke()}
     else if(dig){g.beginPath();g.moveTo(x-s*2,-54.5);g.lineTo(x+s*2,-52);g.lineTo(x-s*2,-49.5);g.stroke()}
     else{dot(x,-52,2,"#14203a");dot(x-.6,-52.8,.7,"#fff")}}
+  if(shrug){const u=clamp(pt/900);g.fillStyle="#7ec8ff";g.beginPath();g.ellipse(-8,-47+u*7,1.7,2.6,0,0,Math.PI*2);g.fill()}
   poly("#f0a03c",-4,-49,4,-49,0,-43);
   const sw=Math.sin(t/220)*(dig?4:1.5);
   rect(-11,-43,22,5,"#d9453b");poly("#d9453b",6,-40,11,-40,11+sw,-29,6+sw,-29);
   g.fillStyle="#f4c430";g.beginPath();g.arc(0,-57,13,Math.PI,0);g.fill();rect(-15,-58,30,3,"#d9a912");
   g.globalAlpha=.3;dot(0,-64,9*(1+Math.sin(t/160)*.15),"#fff2a0");g.globalAlpha=1;dot(0,-64,4,"#fff6c2");
-  if(shrug){g.fillStyle="#fff";g.font="bold 18px 'IBM Plex Mono',monospace";g.textAlign="center";g.fillText("?",16,-68);g.textAlign="left"}
-  g.restore()}
+  g.restore();
+  if(cheer||shrug)bubble(pt,hop)}
+const CHEER=()=>900+Math.max(0,react)*350,SAYS=["ok.","nice!","great!","WOW!","INSANE!!"];
+function bubble(pt,hop){
+  const txt=cheer0()?SAYS[Math.max(0,Math.min(4,react))]:"...",u=clamp(pt/200);if(!u)return;
+  g.save();g.translate(30,-62+hop*.5);g.scale(.6+.4*u,.6+.4*u);
+  g.font=`bold ${react>=3&&cheer0()?15:13}px 'IBM Plex Mono',monospace`;const w=g.measureText(txt).width+14;
+  g.fillStyle="#fff";g.strokeStyle="#14203a";g.lineWidth=2;g.beginPath();
+  if(g.roundRect)g.roundRect(0,-17,w,22,5);else g.rect(0,-17,w,22);g.fill();g.stroke();
+  g.beginPath();g.moveTo(6,5);g.lineTo(2,12);g.lineTo(14,5);g.closePath();g.fill();
+  g.fillStyle=cheer0()&&react>=3?"#a85a00":"#14203a";g.fillText(txt,7,-1);g.restore()}
+const cheer0=()=>pose==="cheer";
 const fx=(side,off,mid)=>mid+side*(48*Z+off*Math.max(0,mid-48*Z-30));
 function draw(t=0){
   fit();
@@ -150,7 +161,7 @@ function arrive(a,now){
   const tier=TIERS.indexOf(a.gain);punch=.4+tier*.15;rings.push({t0:now,c:tier>=3?"#ffd34d":"#ffffff",max:60+tier*25});
   burst(6+tier*9,tier>=3?["#ffd34d","#fff3a0","#ffffff"]:["#ffffff","#cfe8ff"],3+tier*1.2);
   if(tier>=4)flash=1;shake=Math.max(shake,2+tier*1.5);
-  sfx("arrive",tier);try{navigator.vibrate&&navigator.vibrate(tier>=3?[30,40,60]:15)}catch{}
+  react=tier;sfx("arrive",tier);try{navigator.vibrate&&navigator.vibrate(tier>=3?[30,40,60]:15)}catch{}
   a.done()}
 function update(now){
   if(anim){const a=anim,k=clamp((now-a.start)/a.ms),prev=depth;depth=a.from+a.gain*(k<.5?2*k*k:1-2*(1-k)*(1-k));
@@ -159,7 +170,7 @@ function update(now){
       const mid=W/2;for(const [m,side,off] of FINDS)if(m>prev&&m<=depth&&!a.seen.has(m)){a.seen.add(m);glints.push({t0:now,x:fx(side,off,mid),y:H*.62+(m-depth)*S});sfx("blip")}
       sfx("ambient",depth)}
     else arrive(a,now)}
-  else if(pose!=="idle"&&now-poseAt>(pose==="cheer"?1200:900))pose="idle"}
+  else if(pose!=="idle"&&now-poseAt>(pose==="cheer"?CHEER():2200))pose="idle"}
 function loop(now){raf=0;if(box.hidden)return;update(now);draw(now);if(!calm())raf=requestAnimationFrame(loop)}
 function run(){if(raf||box.hidden||calm())return;raf=requestAnimationFrame(loop)}
 return{
@@ -171,8 +182,8 @@ return{
   go(results,done){
     const to=load(results),gain=results.length?results[results.length-1].pts:0,from=to-gain,now=performance.now();
     depth=from;size(false);tag.hidden=true; // the number stays secret until he stops
-    if(!gain){pose="shrug";poseAt=now;sfx("miss");const fin=()=>{tag.hidden=false;done()};if(calm()){draw(now);fin()}else{run();setTimeout(fin,900)}return}
-    if(calm()){depth=to;pose="cheer";poseAt=now;draw(now);tag.hidden=false;sfx("arrive",TIERS.indexOf(gain));done();return}
+    if(!gain){pose="shrug";react=-1;poseAt=now;sfx("miss");const fin=()=>{tag.hidden=false;done()};if(calm()){draw(now);fin()}else{run();setTimeout(fin,900)}return}
+    if(calm()){depth=to;pose="cheer";react=TIERS.indexOf(gain);poseAt=now;draw(now);tag.hidden=false;sfx("arrive",TIERS.indexOf(gain));done();return}
     pose="dig";poseAt=now;anim={from,to,gain,start:now,ms:900+gain*18,seen:new Set(),done};
     sfx("drill",anim.ms,gain);run()},
   redraw(){if(!box.hidden&&!raf)draw(performance.now())}

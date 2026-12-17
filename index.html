@@ -174,6 +174,10 @@ button.big{font-size:20px;padding:16px 28px;width:min(100%,340px)}
 #today:not(.done){animation:ping 2.4s infinite}
 #older{justify-content:center;max-width:420px}
 .link{border:0;padding:4px 2px;font-size:13px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.streak{display:flex;gap:10px;align-items:center;justify-content:center;text-align:center;font:600 14px/1.4 var(--mono);color:var(--dim);border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:8px 12px;margin:0 auto 10px;width:fit-content;max-width:100%}
+.streak.lit{color:var(--fg);border-color:var(--t5)}.streak.risk{border-style:dashed}
+.streak .flame{display:inline-block;filter:grayscale(1);opacity:.55}.streak.lit .flame{filter:none;opacity:1;animation:flick 1.4s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes flick{0%,100%{transform:scale(1) rotate(-3deg)}35%{transform:scale(1.14,1.2) rotate(3deg)}65%{transform:scale(.96,1.05) rotate(-2deg)}}
 .tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(112px,1fr);gap:8px;overflow-x:auto}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .tile b{font:700 18px/1.2 var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -203,6 +207,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
     <tr><td style="color:var(--t4)">built from source</td><td>70 m</td></tr>
     <tr><td style="color:var(--t5)">lost in a mailing list</td><td>100 m</td></tr>
   </table>
+  <div id="streakb" class="streak" hidden></div>
   <div class="play">
     <button class="main big" id="today" type="button"></button>
     <button class="link" id="olderbtn" type="button" aria-expanded="false" aria-controls="older">Play older days</button>
@@ -248,7 +253,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
   <div class="rows" id="rows"></div>
   <p class="small">Copy result is spoiler-free and safe to post. Copy with answers lists what you found.</p>
   <pre id="share"></pre>
-  <div class="row"><button class="main" id="copy">Copy result</button><button id="copyfull" type="button">Copy with answers</button><button id="shareb" type="button" hidden>Share</button><button id="again">Back to start</button></div>
+  <div class="row"><button class="main" id="copy">Copy result</button><button id="copyfull" type="button">Copy with answers</button><button id="saveimg" type="button">Save image</button><button id="shareimg" type="button" hidden>Share image</button><button id="shareb" type="button" hidden>Share</button><button id="again">Back to start</button></div>
   <p class="small" id="nextday"></p>
 </section>
 
@@ -286,14 +291,14 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
 </main>
 <div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p>Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
-<script src="config.js?v=2.9"></script>
-<script src="data.js?v=2.9"></script>
-<script src="days.js?v=2.9"></script>
-<script src="sfx.js?v=2.9"></script>
-<script src="dig.js?v=2.9"></script>
-<script src="api.js?v=2.9"></script>
-<script src="achievements.js?v=2.9"></script>
-<script src="game.js?v=2.9"></script>
+<script src="config.js?v=3.0"></script>
+<script src="data.js?v=3.0"></script>
+<script src="days.js?v=3.0"></script>
+<script src="sfx.js?v=3.0"></script>
+<script src="dig.js?v=3.0"></script>
+<script src="api.js?v=3.0"></script>
+<script src="achievements.js?v=3.0"></script>
+<script src="game.js?v=3.0"></script>
 
 </body>
 </html>

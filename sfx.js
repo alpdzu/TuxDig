@@ -38,18 +38,25 @@ const api={
     o.connect(f);f.connect(g);g.connect(out);o.start(t);lfo.start(t);o.stop(t+d+.05);lfo.stop(t+d+.05);
     noise({dur:d,vol:.12,f0:500,f1:2200,q:.8});
     const n=Math.floor(d*6);for(let i=0;i<n;i++)noise({dur:.05,vol:.07,f0:3000,type:"highpass",delay:i*d/n+Math.random()*.03})},
-  // Graded by rarity: tier 0 is a small dull thud, tier 4 is a full fanfare with a boom.
+  // The landing thud, heard the moment the penguin stops. Louder for rarer answers.
   arrive(tier){
     if(tier<0)return;
     const u=tier/4;
-    tone(150-30*u,{dur:.22+.1*u,vol:.14+.34*u,to:50});noise({dur:.14+.1*u,vol:.05+.22*u,f0:900,f1:120,type:"lowpass",q:.7});
-    if(tier===0){tone(392,{type:"triangle",dur:.18,vol:.07,delay:.08,to:330});return}
-    if(tier===1){[0,2].forEach((k,j)=>tone(NOTES[k],{type:"triangle",dur:.3,vol:.1,delay:.08+j*.1}));return}
-    const seq=tier===2?[0,2,4]:tier===3?[0,2,4,5,7]:[0,2,4,5,7,8];
-    seq.forEach((k,j)=>{const d=.08+j*(tier===4?.07:.08);tone(NOTES[k],{type:"triangle",dur:.45,vol:.12+.02*tier,delay:d});if(tier>=3)tone(NOTES[k]*2,{dur:.3,vol:.05,delay:d})});
-    const end=.08+seq.length*.08;
-    if(tier>=3){[0,2,4].forEach(k=>tone(NOTES[k+2],{type:"triangle",dur:.9,vol:.09,delay:end}));noise({dur:.6,vol:.05,f0:6000,type:"highpass",delay:end-.05})}
-    if(tier>=4){tone(70,{dur:1,vol:.45,to:28});tone(1760,{dur:.5,vol:.05,delay:end+.1});tone(2093,{dur:.6,vol:.04,delay:end+.2});for(let i=0;i<10;i++)noise({dur:.04,vol:.05,f0:5000+i*400,type:"highpass",delay:end+.1+i*.05})}},
+    tone(150-30*u,{dur:.22+.1*u,vol:.12+.28*u,to:50});noise({dur:.14+.1*u,vol:.04+.18*u,f0:900,f1:120,type:"lowpass",q:.7})},
+  // The reveal jingle, played when the meters appear. tier -1 is a miss. 0 is a small blip, 4 is a full celebration.
+  result(tier){
+    if(tier<0){tone(246,{type:"triangle",dur:.3,vol:.07,to:196});tone(185,{type:"triangle",dur:.5,vol:.06,to:130,delay:.25});return}
+    if(tier===0){tone(392,{type:"triangle",dur:.18,vol:.07,to:340});return}
+    if(tier===1){[0,2].forEach((k,j)=>tone(NOTES[k],{type:"triangle",dur:.3,vol:.1,delay:.05+j*.1}));return}
+    const seq=tier===2?[0,2,4]:tier===3?[0,2,4,5,7]:[0,1,2,3,4,5,6,7];
+    const step=tier===4?.06:.08;
+    seq.forEach((k,j)=>{const d=.05+j*step;tone(NOTES[k],{type:"triangle",dur:.45,vol:.11+.02*tier,delay:d});if(tier>=3)tone(NOTES[k]*2,{dur:.3,vol:.05,delay:d})});
+    const end=.05+seq.length*step;
+    if(tier===2){tone(NOTES[7],{type:"triangle",dur:.5,vol:.08,delay:end});return}
+    [0,2,4].forEach(k=>tone(NOTES[k+2],{type:"triangle",dur:.9,vol:.09,delay:end}));noise({dur:.6,vol:.05,f0:6000,type:"highpass",delay:end-.05});
+    if(tier>=4){tone(70,{dur:1,vol:.4,to:28,delay:end});tone(1760,{dur:.5,vol:.05,delay:end+.1});tone(2093,{dur:.6,vol:.05,delay:end+.2});tone(2637,{dur:.7,vol:.04,delay:end+.3});
+      for(let i=0;i<14;i++)noise({dur:.04,vol:.05,f0:4500+i*350,type:"highpass",delay:end+.1+i*.05});
+      noise({dur:1.1,vol:.06,f0:1800,f1:5200,q:.5,delay:end})}},
   ambient(depth){
     ambOn=true;const c=live();if(!c)return;
     if(!amb){const src=c.createBufferSource();src.buffer=noiseBuf;src.loop=true;const f=c.createBiquadFilter();f.type="lowpass";const g=c.createGain();g.gain.value=0;
