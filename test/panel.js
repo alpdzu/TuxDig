@@ -47,6 +47,13 @@ const W=()=>Dig.weather();
 
 box.append(el("p","","Test mode. Every day is open and you can replay as often as you like. Nothing here touches real progress, achievements, points or the leaderboard."));
 
+// streak flame preview
+sec("Streak flame");
+{const lab=el("div","now"),show_=n=>{window.TUXFAKE_STREAK=n;lab.textContent=n==null?"showing your real streak":`showing a ${n}-day streak`;try{renderStreak()}catch{}};
+  const w=el("div","seg");w.append(el("b","","Days"));
+  [[null,"Real"],[0,"0"],[1,"1"],[7,"7"],[14,"14"],[30,"30"],[60,"60"]].forEach(([v,t])=>btn(t,()=>show_(v),w));box.append(w);
+  const r=document.createElement("input");r.type="range";r.min=0;r.max=60;r.value=0;r.setAttribute("aria-label","Streak length");r.style.width="100%";r.oninput=()=>show_(Number(r.value));box.append(r,lab);show_(null)}
+
 // weather
 sec("Weather");
 const nowEl=el("div","now");

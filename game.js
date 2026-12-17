@@ -68,6 +68,7 @@ function renderStats(){
   $("tiles").replaceChildren(...tiles.map(([l,v,t])=>{const d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");d.className="tile";b.textContent=v;sp.textContent=l;if(t!==undefined){d.style.borderColor=`var(--t${t+1})`;b.style.color=`var(--t${t+1})`;d.title=TIER[t]}d.append(b,sp);return d}))}
 function renderStreak(){
   const s=stats(),b=$("streakb"),now=playable(),st=store.get(now),done=st&&st.results.length===N;
+  if(TEST&&window.TUXFAKE_STREAK!=null){s.cur=window.TUXFAKE_STREAK;s.bestRun=Math.max(s.bestRun,s.cur);s.played=Math.max(s.played,1)} // the /test page can show any streak
   if(!s.played){b.hidden=true;return}
   b.hidden=false;const risk=s.cur>0&&now===today()&&!done;
   b.className="streak"+(s.cur>0?" lit":"")+(risk?" risk":"");
