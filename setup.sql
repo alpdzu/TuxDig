@@ -91,15 +91,31 @@ create or replace view suggestion_summary with (security_invoker = true) as
   from suggestions group by q, lower(trim(answer)) order by people desc, q;
 revoke all on suggestion_summary from anon, authenticated;
 
+-- Which game day it is now (0 = launch day, 2026-12-16, counted in UTC like the site does). Keep it equal to launch in config.js.
+create or replace function game_day() returns int
+language sql stable set search_path = public as $$ select ((now() at time zone 'utc')::date - date '2026-12-16'); $$;
+
+-- the abuse limits below count recent rows, so keep that fast
+create index if not exists scores_created_idx on scores (created_at);
+create index if not exists plays_created_idx on plays (created_at);
+create index if not exists suggestions_created_idx on suggestions (created_at);
+create index if not exists feedback_created_idx on feedback (created_at);
+create index if not exists claims_created_idx on claims (created_at);
+
 -- ---------- scores and leaderboards ----------
 drop function if exists submit_score(uuid, int, int);
 drop function if exists day_rank(int, int);
 drop function if exists overall_rank(uuid);
 
+-- Anti-abuse: a score must be for a day that has started, a possible number of meters, and the player and the whole site are rate limited.
 create or replace function submit_score(p_player uuid, p_day int, p_meters int, p_mode text) returns void
-language sql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_player is null or p_day is null or p_meters is null or p_day not between 0 and game_day() + 1 or p_meters not between 0 and 700 or p_meters % 5 <> 0 then return; end if;
+  if (select count(*) from scores where player = p_player and created_at > now() - interval '1 hour') >= 40 then return; end if;
+  if (select count(*) from scores where created_at > now() - interval '1 minute') >= 600 then return; end if;
   insert into scores(player, day, meters, mode) values (p_player, p_day, p_meters, case when p_mode = 'hard' then 'hard' else 'normal' end) on conflict do nothing;
-$$;
+end $$;
 
 -- How many players finished this day, and how many scored more than p_meters.
 create or replace function day_rank(p_day int, p_meters int, p_mode text) returns table(total bigint, better bigint)
@@ -120,19 +136,20 @@ $$;
 create or replace function submit_suggestion(p_day int, p_q text, p_answer text, p_player uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if p_player is not null and (select count(*) from suggestions where player = p_player and created_at > now() - interval '1 hour') >= 60 then
-    return; -- quietly ignore floods
-  end if;
-  insert into suggestions(day, q, answer, player) values (p_day, left(p_q, 200), left(trim(p_answer), 80), p_player);
+  if p_player is null or p_day is null or p_day not between 0 and game_day() + 1 or length(trim(coalesce(p_answer, ''))) = 0 or length(trim(coalesce(p_q, ''))) = 0 then return; end if;
+  -- quietly ignore floods: per player, and across the whole site (a spammer can make endless player ids)
+  if (select count(*) from suggestions where player = p_player and created_at > now() - interval '1 hour') >= 30 then return; end if;
+  if (select count(*) from suggestions where created_at > now() - interval '1 hour') >= 400 then return; end if;
+  insert into suggestions(day, q, answer, player) values (p_day, left(trim(p_q), 200), left(trim(p_answer), 80), p_player);
 end $$;
 
 create or replace function submit_feedback(p_kind text, p_msg text, p_player uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if p_kind not in ('suggestion','bug','criticism','praise','other') or length(trim(p_msg)) = 0 then return; end if;
-  if p_player is not null and (select count(*) from feedback where player = p_player and created_at > now() - interval '1 hour') >= 10 then
-    return; -- quietly ignore floods
-  end if;
+  if p_player is null or p_kind not in ('suggestion','bug','criticism','praise','other') or length(trim(coalesce(p_msg, ''))) = 0 then return; end if;
+  if (select count(*) from feedback where player = p_player and created_at > now() - interval '1 hour') >= 5 then return; end if;
+  if (select count(*) from feedback where created_at > now() - interval '1 hour') >= 60 then return; end if;
+  if exists (select 1 from feedback where player = p_player and message = left(trim(p_msg), 1000) and created_at > now() - interval '1 day') then return; end if;
   insert into feedback(kind, message, player) values (p_kind, left(trim(p_msg), 1000), p_player);
 end $$;
 
@@ -140,7 +157,9 @@ end $$;
 create or replace function record_play(p_player uuid, p_day int, p_qi int, p_mode text, p_answer text, p_tier int) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if p_player is null or p_day not between 0 and 1000 or p_qi not between 0 and 6 or p_tier not between -1 and 4 then return; end if;
+  if p_player is null or p_day is null or p_qi is null or p_tier is null or p_day not between 0 and game_day() + 1 or p_qi not between 0 and 6 or p_tier not between -1 and 4 then return; end if;
+  if (select count(*) from plays where player = p_player and created_at > now() - interval '1 hour') >= 300 then return; end if;
+  if (select count(*) from plays where created_at > now() - interval '1 minute') >= 4000 then return; end if;
   insert into plays(player, day, qi, mode, answer, tier)
   values (p_player, p_day, p_qi, case when p_mode = 'hard' then 'hard' else 'normal' end, nullif(left(lower(trim(coalesce(p_answer, ''))), 80), ''), p_tier)
   on conflict do nothing;
@@ -170,6 +189,7 @@ create or replace function claim_achievements(p_player uuid, p_ids text[]) retur
 language plpgsql security definer set search_path = public as $$
 begin
   if p_player is null then return null; end if;
+  if (select count(*) from claims where created_at > now() - interval '1 minute') >= 3000 then return wallet_json(p_player); end if;
   insert into claims(player, ach, pts)
   select p_player, a.id, a.pts from ach_values a where a.id = any(p_ids[1:200]) on conflict do nothing;
   return wallet_json(p_player);

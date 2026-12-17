@@ -3,6 +3,7 @@
 // MAJOR goes up for something big: a new week of questions, a redesign, or a change to how scoring works.
 // 1.0 launch  1.1 menu button and cleanup  1.2 sounds that grow with rarity
 // 2.6 more answers for days 1-7
+// 4.6 backend limits against spam and fake scores
 // 4.5 28 new cosmetics, slightly higher prices
 // 4.4 try on cosmetics before buying
 // 4.3 a secret achievement
@@ -28,7 +29,7 @@
 // 2.1 What's new page
 // 2.0 second week of questions, play-any-day menu, stats and streaks, share card, icon, leaderboard and suggestions
 window.DEEPROOT={
-  version:"4.5",
+  version:"4.6",
   launch:"2026-12-16", // Day 1 is this date (year-month-day), counted in UTC. A new day starts at midnight UTC for everyone.
   unlockAll:false,     // true opens every day at once, handy for testing
   supabaseUrl:"https://ujphstqupaajgltovpny.supabase.co",      // online database for the leaderboard and answer suggestions (see setup.sql). Leave empty to turn both off.
