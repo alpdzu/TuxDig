@@ -165,6 +165,9 @@ body.playing #toasts{bottom:calc(var(--clear,90px) + 12px)}
 #leave .box{max-width:380px;width:100%;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:14px}
 #leave h3{margin:0;font:700 17px var(--mono)}#leave p{margin:0;font-size:15px}
 #leave .row{justify-content:flex-end}
+h1 .beta{position:relative;display:inline-block;vertical-align:super;font:600 11px/1 var(--mono,monospace);letter-spacing:.08em;padding:3px 6px;border:1px solid currentColor;border-radius:3px;color:var(--t3,#e0a030);cursor:help;margin-left:4px}
+h1 .beta>span{display:none;position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);width:230px;padding:8px 10px;background:var(--bg,#111);color:var(--fg,#eee);border:1px solid currentColor;border-radius:3px;font:400 12px/1.4 var(--mono,monospace);letter-spacing:0;text-transform:none;text-align:left;z-index:20;white-space:normal}
+h1 .beta:hover>span,h1 .beta:focus>span{display:block}
 #ver{color:inherit;text-decoration:none}#ver:hover{text-decoration:underline}
 .play{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0}
 button.big{font-size:20px;padding:16px 28px;width:min(100%,340px)}
@@ -190,7 +193,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 <div id="scene" hidden><canvas role="img" aria-label="A penguin digging down through snow and ice toward a cave of old computers"></canvas><span id="depth"></span></div>
 
 <section id="home">
-  <h1>tux<span>/</span>dig</h1>
+  <h1>tux<span>/</span>dig <span class="beta" tabindex="0" aria-describedby="betatip">BETA<span id="betatip" role="tooltip">tuxdig is still in development. Some things are unfinished and may change or break while we build it.</span></span></h1>
   <p>Seven new questions a day, 25 seconds each, all about Linux. Every prompt has many right answers, and the obscure ones dig your penguin deeper.</p>
   <table>
     <tr><th>Rarity</th><th>Digs</th></tr>
@@ -283,14 +286,14 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
 </main>
 <div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p>Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
-<script src="config.js?v=2.7"></script>
-<script src="data.js?v=2.7"></script>
-<script src="days.js?v=2.7"></script>
-<script src="sfx.js?v=2.7"></script>
-<script src="dig.js?v=2.7"></script>
-<script src="api.js?v=2.7"></script>
-<script src="achievements.js?v=2.7"></script>
-<script src="game.js?v=2.7"></script>
+<script src="config.js?v=2.8"></script>
+<script src="data.js?v=2.8"></script>
+<script src="days.js?v=2.8"></script>
+<script src="sfx.js?v=2.8"></script>
+<script src="dig.js?v=2.8"></script>
+<script src="api.js?v=2.8"></script>
+<script src="achievements.js?v=2.8"></script>
+<script src="game.js?v=2.8"></script>
 
 </body>
 </html>
