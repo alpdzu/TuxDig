@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TuxDig ranked test</title>
+</head>
+<body>
+<p style="font:16px sans-serif;padding:24px">Loading TuxDig...</p>
+<script>
+// Preview of ranked. This is the normal game with the Ranked page switched on. It is not linked from the main game yet.
+window.TUXRANKED=true;
+fetch("../index.html",{cache:"no-store"}).then(r=>r.text()).then(t=>{
+  t=t.replace("<head>",'<head><base href="../"><meta name="robots" content="noindex,nofollow">')
+     .replace(/\?v=[\d.]+/g,"?v=ranked"+Date.now())
+     .replace("</body>",'<script>document.getElementById("ver").textContent+=" ranked test"<\/script></body>');
+  document.open();document.write(t);document.close()
+}).catch(()=>{document.body.textContent="Could not load the game."})
+</script>
+</body>
+</html>

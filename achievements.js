@@ -5,7 +5,7 @@
 const Ach=(()=>{
 const KEY=window.TUXTEST?"tuxdig.test.ach":"tuxdig.ach",mem={};
 const hits=(x,min)=>x.r.filter(y=>y.hit&&y.hit.tier>=min).length;
-const DEFS=[
+const ALL=[
  {id:"hello",ic:">_",n:"Hello, world",d:"Finish your first day.",r:1,test:S=>S.days.length>=1},
  {id:"crew",ic:"v1",n:"Launch crew",d:"Finish one of the first three days on the day it opens.",r:2,test:S=>S.days.some(x=>x.d<=2&&x.on)},
  {id:"sigint",ic:"^C",n:"SIGINT",d:"Skip a prompt with the Skip button.",r:1},
@@ -79,9 +79,9 @@ const DEFS=[
  {id:"hats",ic:"^",n:"Hat collector",d:"Own every hat in the shop.",r:4},
  {id:"dress",ic:"fit",n:"Dressed up",d:"Wear a hat, a scarf, a colour and something on your face at once.",r:2},
  {id:"hopper",ic:"5x",n:"Distro hopper",d:"Own five distro skins.",r:3},
- {id:"placed",ic:"#1",n:"Placed",d:"Finish your placement days in Ranked and get a rating.",r:3},
- {id:"rdiv",ic:"#",n:"Root access",d:"Reach the Root division in Ranked.",r:4},
- {id:"rkernel",ic:"[K]",n:"Kernel division",d:"Reach the Kernel division in Ranked.",r:6},
+ {id:"placed",ranked:true,ic:"#1",n:"Placed",d:"Finish your placement days in Ranked and get a rating.",r:3},
+ {id:"rdiv",ranked:true,ic:"#",n:"Root access",d:"Reach the Root division in Ranked.",r:4},
+ {id:"rkernel",ranked:true,ic:"[K]",n:"Kernel division",d:"Reach the Kernel division in Ranked.",r:6},
  {id:"zoo",ic:"3x",n:"Zoo keeper",d:"Own three pets.",r:3},
  {id:"spend",ic:"1k",n:"Big spender",d:"Spend 1,000 points in the shop.",r:3},
  {id:"look",ic:"UI",n:"Interior design",d:"Change the look of the menu in the shop.",r:1},
@@ -104,6 +104,7 @@ const DEFS=[
  {id:"reboot",ic:"0%",n:"Off and on again",d:"The kernel gave up and you brought it back.",r:3,secret:true,hint:"Make the system give up completely: say what happens when a kernel cannot go on. Then wait, or reload the page."},
  {id:"trophy",ic:"\u2605",n:"Trophy case",d:"Unlock 10 other achievements.",r:3}
 ];
+const DEFS=ALL.filter(a=>!a.ranked||window.TUXRANKED); // the ranked achievements only exist on the /ranked preview for now
 const PTS_R=[0,10,20,40,75,150],pts=x=>PTS_R[x.r]||0; // what an achievement is worth in the shop
 const BY=Object.fromEntries(DEFS.map(a=>[a.id,a]));
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||mem.v||{}}catch{return mem.v||{}}}

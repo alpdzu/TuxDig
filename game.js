@@ -110,7 +110,7 @@ function openRanked(){
     if(r.recent&&r.recent.length){out.push(mk("h3","","Recent days"));const l=mk("div","rkl");r.recent.forEach(x=>{const row=mk("div","rkrow"),v=mk("b",x.delta>0?"up":x.delta<0?"down":"",(x.delta>0?"+":"")+x.delta);row.append(mk("span","","Day "+(x.day+1)),mk("span","",""),v);l.append(row)});out.push(l)}
     if(r.top&&r.top.length){out.push(mk("h3","","Top of the ladder"));const l=mk("div","rkl");r.top.forEach(x=>{const row=mk("div","rkrow"+(x.me?" me":"")),dv=DIVS[divOf(x.rating)];row.append(mk("b","","#"+x.pos),mk("span","",`${x.me?"You \u00b7 ":""}${dv[0]} \u00b7 ${x.days} days`),mk("em","",x.rating));l.append(row)});out.push(l)}
     body.replaceChildren(...out)})}
-$("rankbtn").onclick=openRanked;$("rkback").onclick=()=>home();
+const RANKED=!!window.TUXRANKED;$("rankrow").hidden=!RANKED;$("rankbtn").onclick=openRanked;$("rkback").onclick=()=>home();
 function renderNote(){
   const t=today(),last=DAYS.length-1;
   if(t>=last&&!UNLOCK_ALL){$("note").textContent=t>last?"That is every question so far. New days are coming soon, and older days are still here.":"This is the newest day. More are coming soon.";return}
@@ -395,7 +395,7 @@ document.addEventListener("keydown",e=>{ // keyboard shortcuts
     else if(k==="m"){e.preventDefault();$("snd").click()}
     else if(k==="a"&&!play){e.preventDefault();achOpen()}
     else if(k==="i"&&!play){e.preventDefault();renderStatPage();show("statpg")}
-    else if(k==="r"&&!play){e.preventDefault();openRanked()}
+    else if(k==="r"&&!play&&window.TUXRANKED){e.preventDefault();openRanked()}
     return}
   if(typing||e.altKey)return;
   if(e.key==="/"&&play){e.preventDefault();$("a").focus()}
@@ -459,7 +459,7 @@ $("snd").onclick=()=>{Sfx.toggle();sndLabel()};sndLabel();
   $("togs").replaceChildren(...TG.map(([k,t])=>{const l=document.createElement("label"),c=document.createElement("input");l.className="tog";c.type="checkbox";c.checked=o[k]!==false;c.onchange=()=>Sfx.set(k,c.checked);l.append(c,document.createTextNode(t));return l}));
   const mo=$("motion");try{mo.value=localStorage.getItem("tuxdig.motion")||"auto"}catch{}
   mo.onchange=()=>{try{localStorage.setItem("tuxdig.motion",mo.value)}catch{}const r=document.documentElement;if(mo.value==="reduce")r.dataset.calm="1";else if(mo.value==="full")r.dataset.calm="0";else delete r.dataset.calm};
-  const KEYS=[["Esc","Open the menu while playing, or go back from any other screen"],["/","Jump to the answer box"],["Alt + S","Skip the prompt"],["Alt + M","Mute or unmute"],["Alt + A","Open achievements"],["Alt + I","Open your stats"],["Alt + R","Open ranked"],["Enter","Play today's day, when you are on the menu"],["?","Open settings and this list"]];
+  const KEYS=[["Esc","Open the menu while playing, or go back from any other screen"],["/","Jump to the answer box"],["Alt + S","Skip the prompt"],["Alt + M","Mute or unmute"],["Alt + A","Open achievements"],["Alt + I","Open your stats"],...(window.TUXRANKED?[["Alt + R","Open ranked"]]:[]),["Enter","Play today's day, when you are on the menu"],["?","Open settings and this list"]];
   $("keys").replaceChildren(...KEYS.flatMap(([k,d])=>{const a=document.createElement("dt"),b=document.createElement("dd"),kb=document.createElement("kbd");kb.textContent=k;a.append(kb);b.textContent=d;return[a,b]}));
   $("setlink").onclick=()=>show("set");$("setback").onclick=()=>home();$("sndtest").onclick=()=>{Sfx.result(3);Sfx.ach(2)}}
 

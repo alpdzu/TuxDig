@@ -31,7 +31,7 @@ label{font-size:13px;color:#9aa5c0}
 // Owner-only test page. The password is checked on the server (Supabase), never in this page.
 // This page is a static file, so the lock is a convenience: someone who edits it in their own browser only gets a test copy of the game
 // that cannot read the inbox, send anything, or change anyone's data.
-window.TUXTEST=true;
+window.TUXTEST=true;window.TUXRANKED=true;
 (()=>{
 const C=window.DEEPROOT||{},$=id=>document.getElementById(id),AK="tuxdig.admin";
 async function check(k){
