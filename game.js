@@ -1,9 +1,9 @@
 const PTS=[10,25,45,70,100],TIER=["preinstalled","in the repos","from the AUR","built from source","lost in a mailing list"];
-const SECS=25,N=7,$=id=>document.getElementById(id);
+let SECS=25;const N=7,$=id=>document.getElementById(id);
 const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 function countUp(el,to,fmt,ms=600){if(calm()||!to){el.textContent=fmt(to);return}const s=performance.now();(function f(n){const k=Math.min(1,(n-s)/ms);el.textContent=fmt(Math.round(to*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f)})(s)}
 let misses=0;
-function nope(){if(++misses===5)Ach.grant("notfound");const f=$("f");f.classList.remove("nope");void f.offsetWidth;f.classList.add("nope");Sfx.nope()}
+function nope(){Dig.no();if(++misses===5)Ach.grant("notfound");const f=$("f");f.classList.remove("nope");void f.offsetWidth;f.classList.add("nope");Sfx.nope()}
 const plain=s=>s.toLowerCase().replace(/[^a-z0-9+#\[]/g,"");
 const WORD={control:"ctrl",ctl:"ctrl",command:"ctrl",cmd:"ctrl",windows:"super",win:"super",meta:"super",escape:"esc",delete:"del",return:"enter",leftarrow:"left",rightarrow:"right",printscreen:"prtsc"};
 const MODS=["ctrl","alt","super","shift"];
@@ -27,27 +27,34 @@ function suggest(p,raw){ // closest listed answer, only if exactly one is one ty
 const CFG=window.DEEPROOT||{},[LY,LM,LD]=(CFG.launch||"2026-12-13").split("-").map(Number),FIRST=Date.UTC(LY,LM-1,LD); // day 1
 $("ver").textContent="v"+(CFG.version||"1.0");
 const TEST=!!window.TUXTEST,UNLOCK_ALL=!!CFG.unlockAll||TEST,SK=TEST?"tuxdig.test.day":"deeproot.linux.day"; // /test: every day open, replay as often as you like, nothing touches real progress
+// Hard mode: 15 seconds a prompt, with its own scores, streak and leaderboard. It saves under its own keys.
+const MK=TEST?"tuxdig.test.mode":"tuxdig.mode";
+let HARD=false;try{HARD=localStorage.getItem(MK)==="hard"}catch{}
+SECS=HARD?15:25;document.body.classList.toggle("hard",HARD);
+const skFor=h=>h?(TEST?"tuxdig.test.hard.day":"tuxdig.hard.day"):SK,modeName=()=>HARD?"hard":"normal";
+const hardTag=()=>HARD?" \u00b7 HARD":"";
 let skew=0; // server time minus this device's clock, so a changed device clock cannot unlock days
 const nowMs=()=>Date.now()+skew;
 function today(){if(UNLOCK_ALL)return DAYS.length-1;return Math.max(0,Math.floor((nowMs()-FIRST)/864e5))} // every day starts at midnight UTC, for everyone
 const playable=()=>Math.min(today(),DAYS.length-1);
 async function syncClock(){try{const t0=Date.now(),r=await fetch(location.href.split("#")[0],{method:"HEAD",cache:"no-store"}),t1=Date.now(),d=Date.parse(r.headers.get("date")||"");if(d)skew=d+(t1-t0)/2-t1}catch{}}
 const mem={};
-const store={get(d){try{return JSON.parse(localStorage.getItem(SK+d))||mem[d]||null}catch{return mem[d]||null}},set(d,v){mem[d]=v;try{localStorage.setItem(SK+d,JSON.stringify(v))}catch{}}};
+const store={get(d,h=HARD){const k=(h?"h":"")+d;try{return JSON.parse(localStorage.getItem(skFor(h)+d))||mem[k]||null}catch{return mem[k]||null}},set(d,v,h=HARD){const k=(h?"h":"")+d;mem[k]=v;try{localStorage.setItem(skFor(h)+d,JSON.stringify(v))}catch{}}};
 let run,day,i,results,deadline,timer,label,doneAt,shownDay=-1;
-function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb"].forEach(s=>$(s).hidden=s!==id)}
+function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop"].forEach(s=>$(s).hidden=s!==id)}
 const total=r=>r.reduce((s,x)=>s+x.pts,0);
 const rankOf=s=>s>=500?"Kernel maintainer":s>=350?"Compiles for fun":s>=220?"Daily driver":s>=100?"Dual booter":"Live USB tourist";
 function dayLabel(d){const s=store.get(d);return s&&s.results.length===N?`${total(s.results)} m`:s?"resume":"play"}
-function stats(){
+function stats(h=HARD){
   let played=0,totalM=0,best=0,rare=null;const ok=new Set();
-  DAYS.forEach((_,d)=>{const s=store.get(d);if(!s)return;totalM+=total(s.results);
+  DAYS.forEach((_,d)=>{const s=store.get(d,h);if(!s)return;totalM+=total(s.results);
     if(s.results.length===N){played++;best=Math.max(best,total(s.results));if(s.doneAt===undefined||s.doneAt===d)ok.add(d)}
     s.results.forEach(r=>{if(r.hit&&(!rare||r.hit.tier>rare.tier))rare={name:r.hit.name,tier:r.hit.tier}})});
   let cur=0,t=today();if(!ok.has(t))t--;while(t>=0&&ok.has(t)){cur++;t--}
   let bestRun=0,run=0;for(let d=0;d<DAYS.length;d++){run=ok.has(d)?run+1:0;bestRun=Math.max(bestRun,run)}
   return{played,totalM,best,rare,cur,bestRun:Math.max(bestRun,cur)}}
-function snap(){const days=[];DAYS.forEach((_,d)=>{const s=store.get(d);if(s&&s.results.length===N)days.push({d,r:s.results,m:total(s.results),on:s.doneAt===undefined||s.doneAt===d})});return{days,st:stats()}}
+function snapFor(h){const days=[];DAYS.forEach((_,d)=>{const s=store.get(d,h);if(s&&s.results.length===N)days.push({d,r:s.results,m:total(s.results),on:s.doneAt===undefined||s.doneAt===d})});return{days,st:stats(h)}}
+function snap(){const n=snapFor(false);n.hard=snapFor(true);return n} // normal days, plus a hard mode copy for the hard mode achievements
 const checkAch=()=>Ach.check(snap());
 function achOpen(){show("ach");Ach.render($("achgrid"),$("achfill"),$("achcount"))}
 $("achbtn").onclick=achOpen;$("achback").onclick=home;
@@ -76,11 +83,23 @@ function home(){clearInterval(timer);show("home");Dig.hide();$("logbox").hidden=
   b.className="main big"+(done?" done":"");b.onclick=()=>start(now);
   $("olderbtn").hidden=now===0;$("older").hidden=true;$("olderbtn").setAttribute("aria-expanded","false");$("olderbtn").textContent="Play older days";
   $("older").replaceChildren(...[...Array(now).keys()].reverse().map(d=>{const o=document.createElement("button");o.textContent=`Day ${d+1} · ${dayLabel(d)}`;o.onclick=()=>start(d);return o}));
+  $("mnormal").setAttribute("aria-pressed",String(!HARD));$("mhard").setAttribute("aria-pressed",String(HARD));$("hardnote").hidden=!HARD;
   $("helplink").hidden=!Api.on;$("fblink").hidden=!(Api.on||TEST);$("achbtn").textContent=`Achievements \u00b7 ${Ach.count()}/${Ach.total}`;renderStats();renderStreak();renderNote();checkAch();$("achbtn").textContent=`Achievements \u00b7 ${Ach.count()}/${Ach.total}`}
 $("olderbtn").onclick=()=>{const open=$("older").hidden;$("older").hidden=!open;$("olderbtn").setAttribute("aria-expanded",String(open));$("olderbtn").textContent=open?"Hide older days":"Play older days"};
+function setMode(h){if(h===HARD)return;HARD=h;SECS=h?15:25;try{localStorage.setItem(MK,h?"hard":"normal")}catch{}document.body.classList.toggle("hard",h);home()}
+$("mnormal").onclick=()=>setMode(false);$("mhard").onclick=()=>setMode(true);
+// Themes: classic (the blue look, and the default), light and dark
+const THEMES={classic:"#101729",light:"#f7f7f5",dark:"#0c0c0e"};
+function setTheme(t,user){const r=document.documentElement;if(t==="classic")delete r.dataset.skin;else r.dataset.skin=t;
+  try{localStorage.setItem("tuxdig.theme",t)}catch{}
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=THEMES[t];
+  document.querySelectorAll("[data-pick]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.pick===t)));
+  try{Shop.applyLook()}catch{}if(user)Ach.grant("theme")}
+document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>setTheme(b.dataset.pick,true));
+setTheme(document.documentElement.dataset.skin||"classic",false);
 function save(){store.set(day,{results,deadline,doneAt})}
 function start(d){
-  if(d>today()&&!UNLOCK_ALL)return;day=d;run=DAYS[d];const s=TEST?null:store.get(d);results=s?s.results.slice():[];deadline=s?s.deadline:0;doneAt=s?s.doneAt:undefined;label=`day ${d+1}`;
+  if(d>today()&&!UNLOCK_ALL)return;day=d;run=DAYS[d];const s=TEST?null:store.get(d);results=s?s.results.slice():[];deadline=s?s.deadline:0;doneAt=s?s.doneAt:undefined;label=`day ${d+1}${HARD?" \u00b7 hard":""}`;
   $("log").innerHTML="";$("logbox").hidden=true;results.forEach((r,k)=>logLine(k,r));
   i=results.length;if(i===N)end();else ask()}
 function logLine(k,{hit,pts}){
@@ -89,14 +108,19 @@ function logLine(k,{hit,pts}){
   li.append(a,b);$("log").append(li);$("logbox").hidden=false}
 function ask(){
   show("play");Dig.show(results);const p=run[i];$("hud").textContent=label;$("num").textContent=`PROMPT ${i+1} OF ${N}`;$("q").textContent=p.q;$("hint").textContent=p.hint;
-  misses=0;$("a").value="";quiet();$("a").focus();if(!deadline)deadline=Date.now()+SECS*1000;save();clearInterval(timer);timer=setInterval(tick,100);tick()}
-let lastSec=-1;
+  misses=0;lastUrg=0;$("a").value="";quiet();$("a").focus();if(!deadline)deadline=Date.now()+SECS*1000;save();clearInterval(timer);timer=setInterval(tick,100);tick()}
+let lastSec=-1,lastUrg=0;
+const urgOf=left=>{const f=left/(SECS*1000);return f<=.12?3:f<=.28?2:f<=.6?1:0}; // foot tapping, sweating, panic
 function tick(){
   const left=Math.max(0,deadline-Date.now()),sec=Math.ceil(left/1000);$("fuse").firstElementChild.style.width=left/(SECS*10)+"%";
   $("fuse").classList.toggle("low",left<6000);$("clock").classList.toggle("low",left<6000);$("clock").style.setProperty("--p",left/(SECS*10));$("clock").textContent=sec;
+  {const u=urgOf(left);if(u!==lastUrg&&!busy){lastUrg=u;Dig.urge(u)}}
   if(sec!==lastSec){lastSec=sec;if(sec<=5&&sec>0&&!busy)Sfx.tick(sec)}if(!left)finish(null)}
 function finish(hit){
   clearInterval(timer);quiet();const left=Math.max(0,deadline-Date.now()),p=run[i],pts=hit?PTS[hit.tier]:0;results.push(hit?{hit,pts,s:Math.round((SECS*1000-left)/100)/10}:{hit,pts});deadline=0;if(results.length===N&&doneAt===undefined)doneAt=today();save();
+  const qi=results.length-1,dd=day,urgNow=hit?urgOf(left):0;Dig.urge(0);lastUrg=0;$("found").textContent="";
+  const seen=Api.recordPlay(dd,qi,modeName(),hit?hit.name:null,hit?hit.tier:-1).then(()=>Api.share(dd,qi,hit?hit.name:""));
+  if(urgNow>=1)Ach.grant("tap");if(urgNow>=2)Ach.grant("sweat");if(urgNow>=3)Ach.grant("calm");
   $("a").blur();show("reveal");
   $("rq").textContent=p.q;$("dug").hidden=true;$("next").hidden=true;
   $("digging").hidden=false;{const c=document.querySelector("#reveal .card");c.style.boxShadow="";c.style.borderColor=""}$("digging").textContent=hit?`${hit.name}! Digging…`:"";
@@ -108,6 +132,7 @@ function finish(hit){
     const rare=[...p.t[4].split(";"),...p.t[3].split(";")].map(e=>e.split("|")[0]).filter(n=>!hit||n!==hit.name);
     $("more").replaceChildren(...rare.slice(0,6).map((n,k)=>{const s=document.createElement("span");s.textContent=n;s.style.setProperty("--i",k);return s}));
     logLine(results.length-1,{hit,pts});
+    seen.then(r=>{if(!r||r.total<10||!hit||day!==dd||results.length!==qi+1||$("dug").hidden)return;const p=r.found/r.total,n=Math.max(1,Math.round(p*100));$("found").textContent=p<.03?`Only ${n}% of players found ${hit.name} on this prompt.`:`${n}% of players also found ${hit.name} on this prompt.`});
     if(hit&&left>=(SECS-3)*1000)Ach.grant("fast");if(hit&&left>0&&left<1000)Ach.grant("buzzer");{const h=new Date().getHours();if(h>=2&&h<5)Ach.grant("night");if(h>=5&&h<8)Ach.grant("early")}checkAch();
     $("next").textContent=i===N-1?"See total":"Next prompt";$("next").hidden=false;$("next").focus()})}
 const SQ=["\u2b1c","\ud83d\udfe9","\ud83d\udfe6","\ud83d\udfea","\ud83d\udfe7"],MISS="\u2b1b";
@@ -117,7 +142,7 @@ function shareText(){
   const sum=total(results),st=stats(),bits=[];
   if(st.cur>1)bits.push(`\ud83d\udd25 ${st.cur}-day streak`);
   if(lb.day&&lb.day.total>=10)bits.push(`\ud83c\udfc6 Top ${pct(lb.day)}% ${day===today()?"today":"on day "+(day+1)}`);
-  return[`\ud83d\udc27 TuxDig \u00b7 Day ${day+1}`,`\u26cf\ufe0f ${sum} m deep \u00b7 ${rankOf(sum)}`,results.map(r=>r.hit?SQ[r.hit.tier]:MISS).join(""),bits.join(" \u00b7 "),"tuxdig.com"].filter(Boolean).join("\n")}
+  return[`\ud83d\udc27 TuxDig \u00b7 Day ${day+1}${hardTag()}`,`\u26cf\ufe0f ${sum} m deep \u00b7 ${rankOf(sum)}`,results.map(r=>r.hit?SQ[r.hit.tier]:MISS).join(""),bits.join(" \u00b7 "),"tuxdig.com"].filter(Boolean).join("\n")}
 function renderEnd(){
   const st=stats(),L=[];
   if(st.cur>0)L.push(`Streak: ${st.cur} ${st.cur===1?"day":"days"} in a row. Best: ${st.bestRun}.`);
@@ -128,7 +153,7 @@ function renderEnd(){
 const short=s=>s.replace(/\s+/g," ");
 function fullText(){
   const sum=total(results);
-  return[`\ud83d\udc27 TuxDig \u00b7 Day ${day+1} (spoilers)`,`\u26cf\ufe0f ${sum} m deep \u00b7 ${rankOf(sum)}`,...results.map((r,k)=>`${k+1} ${r.hit?SQ[r.hit.tier]:MISS} ${r.hit?`${r.hit.name} \u00b7 ${r.pts} m`:"no answer"}`),"tuxdig.com"].join("\n")}
+  return[`\ud83d\udc27 TuxDig \u00b7 Day ${day+1}${hardTag()} (spoilers)`,`\u26cf\ufe0f ${sum} m deep \u00b7 ${rankOf(sum)}`,...results.map((r,k)=>`${k+1} ${r.hit?SQ[r.hit.tier]:MISS} ${r.hit?`${r.hit.name} \u00b7 ${r.pts} m`:"no answer"}`),"tuxdig.com"].join("\n")}
 function renderRows(){
   const prompts=DAYS[day],hl=[],hits=results.map((r,k)=>({r,k})).filter(x=>x.r.hit);
   if(hits.length){const d=hits.reduce((a,b)=>b.r.hit.tier>a.r.hit.tier?b:a);hl.push(`Deepest find: ${d.r.hit.name} (+${d.r.pts} m) on prompt ${d.k+1}.`);
@@ -156,7 +181,7 @@ function end(){
   $("rank").textContent="Rank: "+rankOf(sum);
   renderEnd();renderRows();$("logbox").hidden=true;$("copy").textContent="Copy result";$("copyfull").textContent="Copy with answers";$("shareb").hidden=!navigator.share;$("shareimg").hidden=!(navigator.share&&navigator.canShare);
   const t=today(),last=DAYS.length-1;$("nextday").textContent=t>=last&&!UNLOCK_ALL?"New days are coming soon.":`Day ${t+2} unlocks at midnight UTC.`;
-  if(Api.on)Api.submitScore(d,sum).then(()=>Promise.all([Api.dayRank(d,sum),Api.overallRank()])).then(([a,b])=>{if(day!==d||$("end").hidden)return;lb={day:a,all:b};renderEnd();if(a&&a.total>=10&&pct(a)<=10)Ach.grant("top")})}
+  if(Api.on)Api.submitScore(d,sum,modeName()).then(()=>Promise.all([Api.dayRank(d,sum,modeName()),Api.overallRank(modeName())])).then(([a,b])=>{if(day!==d||$("end").hidden)return;lb={day:a,all:b};renderEnd();if(a&&a.total>=10&&pct(a)<=10)Ach.grant("top")})}
 let busy=null; // AbortController while Claude is checking
 const askClaude=window.claude?.use?window.claude.use("sample").catch(()=>null):Promise.resolve(null);
 let aiOff=false;
@@ -219,7 +244,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("leave").hidden)
 $("skip").onclick=()=>{quiet();Ach.grant("sigint");finish(null)};
 $("next").onclick=()=>{if(++i<N)ask();else end()};
 $("again").onclick=home;
-if($("reset"))$("reset").onclick=()=>{const d=Math.min(today(),DAYS.length-1);delete mem[d];try{localStorage.removeItem(SK+d)}catch{}home()};
+if($("reset"))$("reset").onclick=()=>{const d=Math.min(today(),DAYS.length-1);delete mem[(HARD?"h":"")+d];try{localStorage.removeItem(skFor(HARD)+d)}catch{}home()};
 function shareCanvas(){
   const sum=total(results),st=stats(),css=getComputedStyle(document.documentElement),v=n=>css.getPropertyValue(n).trim(),W=1080,H=1480,c=document.createElement("canvas");c.width=W;c.height=H;
   const g=c.getContext("2d"),M="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace",bg=v("--bg")||"#101729",fg=v("--fg")||"#e8ecf7",dim=v("--dim")||"#9aa5c0",pan=v("--panel")||"#18213a",line=v("--line")||"#2e3a5c",acc=v("--accent")||"#8ea6ff";
@@ -229,7 +254,7 @@ function shareCanvas(){
   for(let k=0;k<5;k++){g.fillStyle=T[k];g.globalAlpha=.9;g.fillRect(36,36+k*((H-72)/5),14,(H-72)/5)}g.globalAlpha=1;
   g.textBaseline="alphabetic";g.font=`700 104px ${M}`;g.fillStyle=fg;g.fillText("tux",96,190);let x=96+g.measureText("tux").width;g.fillStyle=acc;g.fillText("/",x,190);x+=g.measureText("/").width;g.fillStyle=fg;g.fillText("dig",x,190);
   const when=new Date(FIRST+day*864e5).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
-  g.font=`500 38px ${M}`;g.fillStyle=dim;g.fillText(`Day ${day+1} \u00b7 ${when}`,100,252);
+  g.font=`500 38px ${M}`;g.fillStyle=dim;g.fillText(`Day ${day+1} \u00b7 ${when}${HARD?" \u00b7 HARD, 15 s":""}`,100,252);
   // penguin
   const px=880,py=330,ell=(a,b,rx,ry,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(px+a,py+b,rx,ry,0,0,Math.PI*2);g.fill()};
   ell(0,-70,74,96,"#34507e");ell(0,-58,50,66,"#f6f3ea");ell(-86,-80,16,48,"#2a426a");ell(86,-80,16,48,"#2a426a");ell(0,-176,58,52,"#34507e");ell(0,-166,44,34,"#f6f3ea");
@@ -306,5 +331,6 @@ $("fbsend").onclick=async()=>{
 // Keep the day, the countdown and the menu fresh.
 setInterval(()=>{if(!$("home").hidden){if(playable()!==shownDay)home();else renderNote()}},20000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncClock().then(()=>{if(!$("home").hidden)home()})});
+try{Shop.init()}catch{}
 home();
 syncClock().then(()=>{if(!$("home").hidden)home()});

@@ -51,9 +51,40 @@ const DEFS=[
  {id:"early",ic:"am",n:"Early bird",d:"Answer a prompt between 5 and 8 am, your time.",r:2},
  {id:"img",ic:"png",n:"Screenshot",d:"Save or share your result as an image.",r:1},
  {id:"fb",ic:"#1",n:"Issue opened",d:"Send feedback from the menu.",r:2},
+ // weather and sky
+ {id:"sunrise",ic:"am",n:"Early light",d:"Dig while the sun is coming up.",r:2},
+ {id:"sunset",ic:"pm",n:"Golden hour",d:"Dig while the sun is going down.",r:2},
+ {id:"rain",ic:"~~",n:"Rainy day",d:"Dig in the rain.",r:1},
+ {id:"blizzard",ic:"***",n:"Whiteout",d:"Dig through a blizzard.",r:3},
+ {id:"fullmoon",ic:"O",n:"Full moon",d:"Dig under a full moon.",r:2},
+ {id:"newmoon",ic:"\u25cf",n:"Dark of the moon",d:"Dig on a night with a new moon.",r:2},
+ {id:"phases",ic:"8",n:"Moon watcher",d:"See all eight phases of the moon while you dig.",r:4},
+ {id:"forecast",ic:"4+4",n:"Weather report",d:"See sunshine, sunrise, sunset and night, and snow, rain, a blizzard and clear skies.",r:5},
+ // the penguin under pressure
+ {id:"tap",ic:"tap",n:"Watching the clock",d:"Give a correct answer once your penguin has started tapping his foot.",r:1},
+ {id:"sweat",ic:"..",n:"Sweaty palms",d:"Give a correct answer while your penguin is sweating.",r:2},
+ {id:"calm",ic:"!!",n:"Do not panic",d:"Give a correct answer while your penguin is panicking.",r:3},
+ // hard mode
+ {id:"h1",ic:"15s",n:"Pressure",d:"Finish a day in hard mode.",r:3,test:S=>S.hard.days.length>=1},
+ {id:"h2",ic:"HD",n:"Under the gun",d:"Dig 200 m or more in one hard mode day.",r:3,test:S=>S.hard.days.some(x=>x.m>=200)},
+ {id:"h3",ic:"HD+",n:"Compiled under pressure",d:"Dig 350 m or more in one hard mode day.",r:4,test:S=>S.hard.days.some(x=>x.m>=350)},
+ {id:"h4",ic:"7/7",n:"Hard sweep",d:"Answer all seven prompts of a hard mode day.",r:4,test:S=>S.hard.days.some(x=>x.r.every(y=>y.hit))},
+ {id:"h5",ic:"./",n:"Deep under pressure",d:"Find a built-from-source answer or deeper in hard mode.",r:4,test:S=>S.hard.days.some(x=>hits(x,3)>=1)},
+ {id:"h6",ic:"x5",n:"Hardcore",d:"Finish 5 hard mode days.",r:4,test:S=>S.hard.days.length>=5},
+ {id:"h7",ic:"3d",n:"Iron penguin",d:"Finish three hard mode days in a row, each on its own day.",r:5,test:S=>S.hard.st.bestRun>=3},
+ // the shop and the look of the game
+ {id:"buy1",ic:"$",n:"First purchase",d:"Buy something in the shop.",r:1},
+ {id:"own5",ic:"5",n:"Fashionista",d:"Own 5 shop items.",r:2},
+ {id:"own15",ic:"15",n:"Walk-in wardrobe",d:"Own 15 shop items.",r:3},
+ {id:"hats",ic:"^",n:"Hat collector",d:"Own every hat in the shop.",r:4},
+ {id:"dress",ic:"fit",n:"Dressed up",d:"Wear a hat, a scarf, a colour and something on your face at once.",r:2},
+ {id:"spend",ic:"1k",n:"Big spender",d:"Spend 1,000 points in the shop.",r:3},
+ {id:"look",ic:"UI",n:"Interior design",d:"Change the look of the menu in the shop.",r:1},
+ {id:"theme",ic:"Aa",n:"Light switch",d:"Switch the theme from the menu.",r:1},
  {id:"top",ic:"10%",n:"Top of the tree",d:"Land in the top 10% on a day with at least 10 players.",r:4},
  {id:"trophy",ic:"\u2605",n:"Trophy case",d:"Unlock 10 other achievements.",r:3}
 ];
+const PTS_R=[0,10,20,40,75,150],pts=x=>PTS_R[x.r]||0; // what an achievement is worth in the shop
 const BY=Object.fromEntries(DEFS.map(a=>[a.id,a]));
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||mem.v||{}}catch{return mem.v||{}}}
 function put(v){mem.v=v;try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}}
@@ -67,11 +98,11 @@ function toast(a){
   const gone=()=>{t.classList.add("out");setTimeout(()=>t.remove(),350)};
   t.onclick=gone;box.append(t);setTimeout(gone,6500);
   try{Sfx.ach(a.r)}catch{}}
-let queue=[],busy=false;
+let queue=[],busy=false,hook=null;
 function pump(){if(busy||!queue.length)return;busy=true;toast(queue.shift());setTimeout(()=>{busy=false;pump()},1400)}
 function unlock(id){
   const a=BY[id],v=load();if(!a||v[id])return false;
-  v[id]=Date.now();put(v);queue.push(a);pump();return true}
+  v[id]=Date.now();put(v);queue.push(a);pump();if(hook)try{hook(id)}catch{}return true}
 function grant(id){const x=unlock(id);if(x)sweep();return x}
 function sweep(){const v=load();if(!v.trophy&&Object.keys(v).length>=10)unlock("trophy")}
 function check(S){let any=false;const v=load();for(const a of DEFS)if(a.test&&!v[a.id]){try{if(a.test(S))any=unlock(a.id)||any}catch{}}sweep();return any}
@@ -82,7 +113,9 @@ function render(grid,fill,label){
     const on=!!v[a.id],c=el("div","ach"+(on?" on":"")),txt=el("div");
     c.style.setProperty("--rc",`var(--t${a.r})`);
     const st=on?"Unlocked "+new Date(v[a.id]).toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"}):"Locked";
-    txt.append(el("b","",a.n),el("p","",a.d),el("small","",st));
+    txt.append(el("b","",a.n),el("p","",a.d),el("small","",st+" \u00b7 "+pts(a)+" pts"));
     c.append(icon(a),txt);return c}));
   fill.style.width=Math.round(100*n/DEFS.length)+"%";label.textContent=`${n} of ${DEFS.length}`}
-return{DEFS,grant,check,count,total:DEFS.length,render}})();
+const has=id=>!!load()[id],ids=()=>Object.keys(load()).filter(k=>BY[k]);
+function merge(list){const v=load();let n=0;for(const id of list)if(BY[id]&&!v[id]){v[id]=Date.now();n++}if(n)put(v);return n}
+return{DEFS,grant,check,count,total:DEFS.length,render,pts,has,ids,merge,PTS_R,onunlock:f=>{hook=f}}})();

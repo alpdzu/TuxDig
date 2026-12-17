@@ -1,13 +1,27 @@
--- TuxDig database setup. Paste this whole file into Supabase > SQL Editor > Run.
+-- TuxDig database setup.
+-- Paste this WHOLE file into Supabase > SQL Editor > Run. It is safe to run again any time (new versions of the game may add to it),
+-- and it never deletes scores, suggestions or feedback.
 -- Nobody can read or change the tables directly. The site can only call the functions below.
+-- Then run set-admin-password.sql once, to lock the /test page and the inbox with a password only you know.
 
+-- ---------- tables ----------
 create table if not exists scores (
   player uuid not null,
   day int not null check (day between 0 and 1000),
   meters int not null check (meters between 0 and 700),
-  created_at timestamptz not null default now(),
-  primary key (player, day)
+  created_at timestamptz not null default now()
 );
+-- hard mode scores (v4.0): one row per player, day and mode
+alter table scores add column if not exists mode text not null default 'normal' check (mode in ('normal','hard'));
+do $$ begin
+  if coalesce((select array_length(conkey, 1) from pg_constraint where conname = 'scores_pkey' and conrelid = 'public.scores'::regclass), 0) = 2 then
+    alter table scores drop constraint scores_pkey;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'scores_pkey' and conrelid = 'public.scores'::regclass) then
+    alter table scores add primary key (player, day, mode);
+  end if;
+end $$;
+
 create table if not exists suggestions (
   id bigserial primary key,
   day int not null check (day between 0 and 1000),
@@ -17,9 +31,59 @@ create table if not exists suggestions (
   created_at timestamptz not null default now()
 );
 
+create table if not exists feedback (
+  id bigserial primary key,
+  kind text not null check (kind in ('suggestion','bug','criticism','praise','other')),
+  message text not null check (length(message) between 1 and 1000),
+  player uuid,
+  created_at timestamptz not null default now()
+);
+
+-- what each player answered on each prompt, so the game can show how rare an answer really is
+create table if not exists plays (
+  player uuid not null,
+  day int not null check (day between 0 and 1000),
+  qi int not null check (qi between 0 and 6),
+  mode text not null default 'normal' check (mode in ('normal','hard')),
+  answer text check (answer is null or length(answer) between 1 and 80),
+  tier int not null check (tier between -1 and 4),
+  created_at timestamptz not null default now(),
+  primary key (player, day, qi, mode)
+);
+
+-- the points shop: points come from achievements, and the server decides what each one is worth
+create table if not exists ach_values (id text primary key, pts int not null check (pts >= 0));
+create table if not exists shop_items (id text primary key, cost int not null check (cost >= 0));
+create table if not exists claims (
+  player uuid not null,
+  ach text not null,
+  pts int not null,
+  created_at timestamptz not null default now(),
+  primary key (player, ach)
+);
+create table if not exists purchases (
+  player uuid not null,
+  item text not null,
+  cost int not null,
+  created_at timestamptz not null default now(),
+  primary key (player, item)
+);
+
+-- the owner login for /test and the inbox
+create table if not exists admin_key (id int primary key check (id = 1), h text not null);
+create table if not exists admin_fails (at timestamptz not null default now());
+
 alter table scores enable row level security;
 alter table suggestions enable row level security;
-revoke all on scores, suggestions from anon, authenticated;
+alter table feedback enable row level security;
+alter table plays enable row level security;
+alter table ach_values enable row level security;
+alter table shop_items enable row level security;
+alter table claims enable row level security;
+alter table purchases enable row level security;
+alter table admin_key enable row level security;
+alter table admin_fails enable row level security;
+revoke all on scores, suggestions, feedback, plays, ach_values, shop_items, claims, purchases, admin_key, admin_fails from anon, authenticated;
 
 -- Your own view of the suggestions: how many people suggested each answer.
 create or replace view suggestion_summary with (security_invoker = true) as
@@ -27,25 +91,32 @@ create or replace view suggestion_summary with (security_invoker = true) as
   from suggestions group by q, lower(trim(answer)) order by people desc, q;
 revoke all on suggestion_summary from anon, authenticated;
 
-create or replace function submit_score(p_player uuid, p_day int, p_meters int) returns void
+-- ---------- scores and leaderboards ----------
+drop function if exists submit_score(uuid, int, int);
+drop function if exists day_rank(int, int);
+drop function if exists overall_rank(uuid);
+
+create or replace function submit_score(p_player uuid, p_day int, p_meters int, p_mode text) returns void
 language sql security definer set search_path = public as $$
-  insert into scores(player, day, meters) values (p_player, p_day, p_meters) on conflict do nothing;
+  insert into scores(player, day, meters, mode) values (p_player, p_day, p_meters, case when p_mode = 'hard' then 'hard' else 'normal' end) on conflict do nothing;
 $$;
 
 -- How many players finished this day, and how many scored more than p_meters.
-create or replace function day_rank(p_day int, p_meters int) returns table(total bigint, better bigint)
+create or replace function day_rank(p_day int, p_meters int, p_mode text) returns table(total bigint, better bigint)
 language sql security definer set search_path = public as $$
-  select count(*), count(*) filter (where meters > p_meters) from scores where day = p_day;
+  select count(*), count(*) filter (where meters > p_meters) from scores
+  where day = p_day and mode = case when p_mode = 'hard' then 'hard' else 'normal' end;
 $$;
 
 -- Same, over all days added up per player.
-create or replace function overall_rank(p_player uuid) returns table(total bigint, better bigint)
+create or replace function overall_rank(p_player uuid, p_mode text) returns table(total bigint, better bigint)
 language sql security definer set search_path = public as $$
-  with t as (select player, sum(meters) as m from scores group by player),
+  with t as (select player, sum(meters) as m from scores where mode = case when p_mode = 'hard' then 'hard' else 'normal' end group by player),
        me as (select coalesce((select m from t where player = p_player), 0) as m)
   select (select count(*) from t), (select count(*) from t, me where t.m > me.m);
 $$;
 
+-- ---------- suggestions and feedback ----------
 create or replace function submit_suggestion(p_day int, p_q text, p_answer text, p_player uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -54,19 +125,6 @@ begin
   end if;
   insert into suggestions(day, q, answer, player) values (p_day, left(p_q, 200), left(trim(p_answer), 80), p_player);
 end $$;
-
-grant execute on function submit_score(uuid,int,int), day_rank(int,int), overall_rank(uuid), submit_suggestion(int,text,text,uuid) to anon;
-
--- Feedback box (added in v3.7). Run this part once more in the SQL Editor if you set the database up earlier.
-create table if not exists feedback (
-  id bigserial primary key,
-  kind text not null check (kind in ('suggestion','bug','criticism','praise','other')),
-  message text not null check (length(message) between 1 and 1000),
-  player uuid,
-  created_at timestamptz not null default now()
-);
-alter table feedback enable row level security;
-revoke all on feedback from anon, authenticated;
 
 create or replace function submit_feedback(p_kind text, p_msg text, p_player uuid) returns void
 language plpgsql security definer set search_path = public as $$
@@ -77,5 +135,220 @@ begin
   end if;
   insert into feedback(kind, message, player) values (p_kind, left(trim(p_msg), 1000), p_player);
 end $$;
-grant execute on function submit_feedback(text,text,uuid) to anon;
--- To read what people wrote: Supabase > Table Editor > feedback.
+
+-- ---------- how rare is an answer, really ----------
+create or replace function record_play(p_player uuid, p_day int, p_qi int, p_mode text, p_answer text, p_tier int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_player is null or p_day not between 0 and 1000 or p_qi not between 0 and 6 or p_tier not between -1 and 4 then return; end if;
+  insert into plays(player, day, qi, mode, answer, tier)
+  values (p_player, p_day, p_qi, case when p_mode = 'hard' then 'hard' else 'normal' end, nullif(left(lower(trim(coalesce(p_answer, ''))), 80), ''), p_tier)
+  on conflict do nothing;
+end $$;
+
+-- How many players played this prompt, and how many of them gave p_answer.
+create or replace function answer_share(p_day int, p_qi int, p_answer text) returns table(total bigint, found bigint)
+language sql security definer set search_path = public as $$
+  select count(*), count(*) filter (where answer = lower(trim(p_answer))) from plays where day = p_day and qi = p_qi;
+$$;
+
+-- ---------- the points shop ----------
+create or replace function wallet_json(p_player uuid) returns jsonb
+language sql security definer set search_path = public as $$
+  select jsonb_build_object(
+    'earned', coalesce((select sum(pts) from claims where player = p_player), 0),
+    'spent', coalesce((select sum(cost) from purchases where player = p_player), 0),
+    'owned', coalesce((select jsonb_agg(item) from purchases where player = p_player), '[]'::jsonb),
+    'claimed', coalesce((select jsonb_agg(ach) from claims where player = p_player), '[]'::jsonb));
+$$;
+
+create or replace function wallet(p_player uuid) returns jsonb
+language sql security definer set search_path = public as $$ select wallet_json(p_player); $$;
+
+-- The game says which achievements a player has; the server decides what each is worth and pays each one once.
+create or replace function claim_achievements(p_player uuid, p_ids text[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_player is null then return null; end if;
+  insert into claims(player, ach, pts)
+  select p_player, a.id, a.pts from ach_values a where a.id = any(p_ids[1:200]) on conflict do nothing;
+  return wallet_json(p_player);
+end $$;
+
+create or replace function buy_item(p_player uuid, p_item text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c int; bal int;
+begin
+  if p_player is null then return null; end if;
+  perform pg_advisory_xact_lock(hashtext(p_player::text));
+  select cost into c from shop_items where id = p_item;
+  if c is null then return wallet_json(p_player) || '{"ok":false,"why":"unknown"}'::jsonb; end if;
+  if exists (select 1 from purchases where player = p_player and item = p_item) then return wallet_json(p_player) || '{"ok":false,"why":"owned"}'::jsonb; end if;
+  select coalesce((select sum(pts) from claims where player = p_player), 0) - coalesce((select sum(cost) from purchases where player = p_player), 0) into bal;
+  if bal < c then return wallet_json(p_player) || '{"ok":false,"why":"poor"}'::jsonb; end if;
+  insert into purchases(player, item, cost) values (p_player, p_item, c);
+  return wallet_json(p_player) || '{"ok":true}'::jsonb;
+end $$;
+
+-- ---------- owner only ----------
+-- Gives 'ok', 'bad', 'locked' (too many wrong tries) or 'unset' (no password yet).
+create or replace function admin_status(p_key text) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from admin_fails where at < now() - interval '1 day';
+  if not exists (select 1 from admin_key) then return 'unset'; end if;
+  if (select count(*) from admin_fails where at > now() - interval '10 minutes') >= 20 then return 'locked'; end if;
+  if exists (select 1 from admin_key where h = encode(sha256(convert_to(coalesce(p_key, ''), 'utf8')), 'hex')) then return 'ok'; end if;
+  insert into admin_fails default values;
+  return 'bad';
+end $$;
+
+create or replace function admin_login(p_key text) returns text
+language sql security definer set search_path = public as $$ select admin_status(p_key); $$;
+
+create or replace function admin_feedback(p_key text) returns table(id bigint, kind text, message text, created_at timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if admin_status(p_key) <> 'ok' then return; end if;
+  return query select f.id, f.kind, f.message, f.created_at from feedback f order by f.created_at desc limit 300;
+end $$;
+
+create or replace function admin_suggestions(p_key text) returns table(day int, q text, answer text, people bigint, first_seen timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if admin_status(p_key) <> 'ok' then return; end if;
+  return query select s.day, s.q, lower(trim(s.answer)), count(*), min(s.created_at) from suggestions s
+    group by s.day, s.q, lower(trim(s.answer)) order by count(*) desc, min(s.created_at) desc limit 1000;
+end $$;
+
+create or replace function admin_rarity(p_key text) returns table(day int, qi int, answer text, tier int, n bigint, total bigint)
+language plpgsql security definer set search_path = public as $$
+begin
+  if admin_status(p_key) <> 'ok' then return; end if;
+  return query
+    with t as (select p.day, p.qi, count(*) as c from plays p group by p.day, p.qi)
+    select p.day, p.qi, p.answer, max(p.tier), count(*), t.c from plays p join t on t.day = p.day and t.qi = p.qi
+    where p.answer is not null group by p.day, p.qi, p.answer, t.c order by p.day, p.qi, count(*) desc limit 8000;
+end $$;
+
+-- ---------- generated: what each achievement and shop item is worth ----------
+-- BEGIN GENERATED (do not edit by hand: node make_sql.js)
+insert into ach_values(id, pts) values
+  ('hello', 10),
+  ('crew', 20),
+  ('sigint', 10),
+  ('typo', 10),
+  ('panic', 10),
+  ('notfound', 20),
+  ('cat', 10),
+  ('pr', 20),
+  ('aurora', 75),
+  ('night', 20),
+  ('stable', 20),
+  ('aur', 40),
+  ('src', 75),
+  ('ml', 150),
+  ('diver', 75),
+  ('fast', 40),
+  ('buzzer', 40),
+  ('daily', 20),
+  ('compile', 40),
+  ('maint', 75),
+  ('bedrock', 150),
+  ('up3', 20),
+  ('up7', 40),
+  ('up14', 75),
+  ('rolling', 20),
+  ('lts', 75),
+  ('archive', 20),
+  ('core', 40),
+  ('mantle', 75),
+  ('clean', 20),
+  ('nopre', 40),
+  ('mixed', 75),
+  ('twoml', 150),
+  ('opener', 75),
+  ('boss', 40),
+  ('ten', 40),
+  ('all', 150),
+  ('up21', 150),
+  ('tect', 150),
+  ('weekend', 20),
+  ('xmas', 20),
+  ('newyear', 20),
+  ('early', 20),
+  ('img', 10),
+  ('fb', 20),
+  ('sunrise', 20),
+  ('sunset', 20),
+  ('rain', 10),
+  ('blizzard', 40),
+  ('fullmoon', 20),
+  ('newmoon', 20),
+  ('phases', 75),
+  ('forecast', 150),
+  ('tap', 10),
+  ('sweat', 20),
+  ('calm', 40),
+  ('h1', 40),
+  ('h2', 40),
+  ('h3', 75),
+  ('h4', 75),
+  ('h5', 75),
+  ('h6', 75),
+  ('h7', 150),
+  ('buy1', 10),
+  ('own5', 20),
+  ('own15', 40),
+  ('hats', 75),
+  ('dress', 20),
+  ('spend', 40),
+  ('look', 10),
+  ('theme', 10),
+  ('top', 75),
+  ('trophy', 40)
+on conflict (id) do update set pts = excluded.pts;
+insert into shop_items(id, cost) values
+  ('hat_beanie', 60),
+  ('hat_party', 80),
+  ('hat_santa', 100),
+  ('hat_chef', 110),
+  ('hat_cowboy', 140),
+  ('hat_propeller', 160),
+  ('hat_tophat', 200),
+  ('hat_wizard', 260),
+  ('hat_crown', 400),
+  ('scarf_blue', 30),
+  ('scarf_green', 30),
+  ('scarf_yellow', 30),
+  ('scarf_purple', 50),
+  ('scarf_candy', 120),
+  ('scarf_rainbow', 220),
+  ('skin_arctic', 80),
+  ('skin_mint', 100),
+  ('skin_rose', 100),
+  ('skin_shadow', 140),
+  ('skin_ember', 180),
+  ('skin_golden', 300),
+  ('face_mustache', 70),
+  ('face_sunglasses', 100),
+  ('face_goggles', 120),
+  ('face_monocle', 150),
+  ('face_headphones', 160),
+  ('look_forest', 100),
+  ('look_ocean', 100),
+  ('look_sakura', 100),
+  ('look_amber', 100),
+  ('look_terminal', 160)
+on conflict (id) do update set cost = excluded.cost;
+-- END GENERATED
+
+-- ---------- who can call what ----------
+revoke execute on function wallet_json(uuid), admin_status(text) from public, anon, authenticated;
+grant execute on function
+  submit_score(uuid,int,int,text), day_rank(int,int,text), overall_rank(uuid,text),
+  submit_suggestion(int,text,text,uuid), submit_feedback(text,text,uuid),
+  record_play(uuid,int,int,text,text,int), answer_share(int,int,text),
+  wallet(uuid), claim_achievements(uuid,text[]), buy_item(uuid,text),
+  admin_login(text), admin_feedback(text), admin_suggestions(text), admin_rarity(text)
+to anon;

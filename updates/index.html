@@ -6,6 +6,7 @@
 <title>What's new in TuxDig</title>
 <meta name="description" content="The latest changes to TuxDig, the daily Linux trivia game.">
 <meta name="theme-color" content="#101729">
+<script>try{var t=localStorage.getItem("tuxdig.theme");if(t==="light"||t==="dark")document.documentElement.dataset.skin=t}catch(e){}</script>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -32,6 +33,11 @@ article.now .tag{background:var(--accent);color:var(--bg)}
 ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px}
 li::marker{color:var(--dim)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kindrow{margin:-2px 0 0}
+.kind{font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;border-radius:3px;padding:2px 8px;border:1px solid var(--line);color:var(--dim)}
+.kind.major{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+:root[data-skin="light"]{--bg:#f7f7f5;--panel:#fff;--fg:#141414;--dim:#5a5a5a;--line:#d8d8d4;--accent:#2746c7;color-scheme:light}
+:root[data-skin="dark"]{--bg:#0c0c0e;--panel:#17171a;--fg:#ececf0;--dim:#9a9aa5;--line:#2c2c33;--accent:#8ea6ff;color-scheme:dark}
 </style>
 </head>
 <body>
@@ -43,14 +49,32 @@ li::marker{color:var(--dim)}
 </div>
 
 <article class="now">
-  <h2>Version 3.8</h2>
+  <h2>Version 4.0</h2>
+  <div class="kindrow"><span class="kind major">Major update</span></div>
   <div class="meta"><span class="tag">latest</span><time datetime="2026-12-17">17 December 2026</time></div>
+  <ul>
+    <li><b>Shop.</b> Achievements now pay out points. Spend them on hats, scarves, penguin skins, faces and menu colours. Your outfit shows in the dig. A save code lets you restore your points and items on another device.</li>
+    <li><b>Hard mode.</b> 15 seconds per prompt, its own results, its own leaderboard and its own achievements.</li>
+    <li><b>Sky.</b> Sunrise and sunset now sit between day and night. Nights have eight moon phases. Rain and blizzards turn up with the same random chance as snow.</li>
+    <li><b>Penguin reactions.</b> As the timer runs down he taps his foot and checks his watch, then sweats, then panics. He shakes his head at a wrong answer.</li>
+    <li><b>Themes.</b> Switch between the blue Classic look (still the default), Light and Dark.</li>
+    <li><b>Real rarity.</b> After a dig, the reveal shows how many real players also found each answer. Rarity tiers will be tuned from that data.</li>
+    <li><b>8 new days.</b> Days 25 to 32, 56 new prompts and about 4,000 new answers, from PAM modules and errno codes to Flathub apps and rescue distros.</li>
+    <li><b>New achievements.</b> 26 new ones for weather, the new reactions, hard mode and the shop. The achievements list now shows what each one is worth.</li>
+    <li>Updated the setup file for the leaderboard and feedback backend.</li>
+  </ul>
+</article>
+<article>
+  <h2>Version 3.8</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
+  <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>Tidied the wording in the feedback box.</li>
   </ul>
 </article>
 <article>
   <h2>Version 3.7</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>Feedback box. "Send feedback" in the menu lets you send a suggestion, a bug, criticism or a kind word.</li>
@@ -59,6 +83,7 @@ li::marker{color:var(--dim)}
 </article>
 <article>
   <h2>Version 3.6</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>Northern lights. On some nights the aurora now shows up in the sky. It is rare, so it is not there every time.</li>
@@ -68,6 +93,7 @@ li::marker{color:var(--dim)}
 </article>
 <article>
   <h2>Version 3.5</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>Day and night. Each time you start digging, it is a sunny day with clouds or a night with stars and the aurora, picked at random.</li>
@@ -77,6 +103,7 @@ li::marker{color:var(--dim)}
 </article>
 <article>
   <h2>Version 3.4</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>Spelling help now covers the remaining prompts too, including ports, commands, signals and kernel settings. It only offers a fix when exactly one answer is a single slip away, and you confirm it.</li>
@@ -84,6 +111,7 @@ li::marker{color:var(--dim)}
 </article>
 <article>
   <h2>Version 3.3</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>About 2,400 more accepted answers across 27 of the roomiest older prompts: distributions, terminal commands, file extensions, programming languages, databases, fonts, libraries, kernel modules, emulators, protocols and more.</li>
@@ -91,6 +119,7 @@ li::marker{color:var(--dim)}
 </article>
 <article>
   <h2>Version 3.2</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>About 430 more accepted answers on the 31 prompts that had the fewest, such as desktop environments, terminals, Arch-based distros, email clients and password tools. Most of these prompts were already close to every real answer, so the lists grew by a modest amount.</li>
@@ -98,6 +127,7 @@ li::marker{color:var(--dim)}
 </article>
 <article>
   <h2>Version 3.1</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>Spelling help now works on almost every prompt. Mistype an answer by one letter and the game offers the right spelling. It is skipped on prompts where answers are short codes, such as port numbers, commands and flags.</li>
@@ -105,6 +135,7 @@ li::marker{color:var(--dim)}
 </article>
 <article>
   <h2>Version 3.0</h2>
+  <div class="kindrow"><span class="kind major">Major update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>Ten new days, Day 15 to Day 24, with 70 new prompts. Each has dozens of accepted answers, from text tools and kernel boot parameters to systemd units, Wayland protocols and embedded boards. None repeat an earlier prompt. They open one a day after Day 14: Day 15 on 30 December and Day 24 on 8 January.</li>
@@ -117,6 +148,7 @@ li::marker{color:var(--dim)}
 </article>
 <article>
   <h2>Version 2.9</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>The BETA tag stays steady and always visible instead of blinking with the logo slash.</li>
@@ -124,6 +156,7 @@ li::marker{color:var(--dim)}
 </article>
 <article>
   <h2>Version 2.8</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>A small BETA tag next to the logo on the main menu. Hover it to see a note that the site is still in development.</li>
@@ -131,6 +164,7 @@ li::marker{color:var(--dim)}
 </article>
 <article>
   <h2>Version 2.7</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>Another 1,300 accepted answers, researched from Wikipedia lists of distributions, window managers, filesystems, bootloaders, people, devices, chat apps and more. The game now knows nearly 9,900 answers.</li>
@@ -139,6 +173,7 @@ li::marker{color:var(--dim)}
 </article>
 <article>
   <h2>Version 2.6</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>About 1,300 more accepted answers across the first seven days of questions, from popular picks to very obscure ones. Each is placed in the rarity tier it belongs to.</li>
@@ -148,6 +183,7 @@ li::marker{color:var(--dim)}
 
 <article>
   <h2>Version 2.5</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>The results screen now shows how you did on every question: your answer, how rare it was, how long it took, and the metres you earned. Tap a question to see deeper answers you could have given.</li>
@@ -158,6 +194,7 @@ li::marker{color:var(--dim)}
 
 <article>
   <h2>Version 2.4</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>New: achievements. There are 30 to earn, from your first day to digging all 700 m in one go. A box pops up in the bottom right corner when you unlock one.</li>
@@ -168,6 +205,7 @@ li::marker{color:var(--dim)}
 
 <article>
   <h2>Version 2.3</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>Your stats now sit on a single row. The rarest find is coloured by how rare it was.</li>
@@ -176,6 +214,7 @@ li::marker{color:var(--dim)}
 
 <article>
   <h2>Version 2.2</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>Fixed the version number sometimes showing an older number after an update. Your browser now fetches the newest files every time we release.</li>
@@ -184,6 +223,7 @@ li::marker{color:var(--dim)}
 
 <article>
   <h2>Version 2.1</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>This What's new page. Click the version number at the top of the game, or the link at the bottom of the menu, to open it.</li>
@@ -192,6 +232,7 @@ li::marker{color:var(--dim)}
 
 <article>
   <h2>Version 2.0</h2>
+  <div class="kindrow"><span class="kind major">Major update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>A second week of questions: days 8 to 14, with 49 new prompts. Day 8 opens on 23 December.</li>
@@ -207,6 +248,7 @@ li::marker{color:var(--dim)}
 
 <article>
   <h2>Version 1.2</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>The sound when your penguin stops digging now matches how rare your answer was. A common answer gets a small thud, and a very rare one gets a deep boom and a full fanfare.</li>
@@ -215,6 +257,7 @@ li::marker{color:var(--dim)}
 
 <article>
   <h2>Version 1.1</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
   <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>A <b>&larr; Menu</b> button while you answer, with a confirmation so you don't leave by accident.</li>
@@ -225,6 +268,7 @@ li::marker{color:var(--dim)}
 
 <article>
   <h2>Version 1.0</h2>
+  <div class="kindrow"><span class="kind major">Major update</span></div>
   <div class="meta"><time datetime="2026-12-16">16 December 2026</time></div>
   <ul>
     <li>TuxDig launches: seven Linux questions a day, 25 seconds each, and a penguin that digs deeper the rarer your answer is.</li>

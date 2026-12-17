@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TuxDig</title>
 <meta name="theme-color" content="#101729">
+<script>try{var t=localStorage.getItem("tuxdig.theme");if(t==="light"||t==="dark")document.documentElement.dataset.skin=t}catch(e){}</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -32,6 +33,8 @@ body{margin:0}
 --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--sans:'IBM Plex Sans',system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101729;--panel:#18213a;--fg:#e8ecf7;--dim:#9aa5c0;--line:#2e3a5c;--accent:#8ea6ff;--onaccent:#0d1326;--bad:#ff8a80;--t1:#a0a9bd;--t2:#5ccfc9;--t3:#8ea6ff;--t4:#c99bf5;--t5:#ffb454;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#101729;--panel:#18213a;--fg:#e8ecf7;--dim:#9aa5c0;--line:#2e3a5c;--accent:#8ea6ff;--onaccent:#0d1326;--bad:#ff8a80;--t1:#a0a9bd;--t2:#5ccfc9;--t3:#8ea6ff;--t4:#c99bf5;--t5:#ffb454;color-scheme:dark}
+:root[data-skin="light"]{--bg:#f7f7f5;--panel:#fff;--fg:#141414;--dim:#5a5a5a;--line:#d8d8d4;--accent:#2746c7;--onaccent:#fff;--bad:#b3261e;--t1:#6b7488;--t2:#1f7a78;--t3:#2746c7;--t4:#7c3fb5;--t5:#a85a00;color-scheme:light}
+:root[data-skin="dark"]{--bg:#0c0c0e;--panel:#17171a;--fg:#ececf0;--dim:#9a9aa5;--line:#2c2c33;--accent:#8ea6ff;--onaccent:#0d1326;--bad:#ff8a80;--t1:#a0a9bd;--t2:#5ccfc9;--t3:#8ea6ff;--t4:#c99bf5;--t5:#ffb454;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--sans)}
@@ -189,6 +192,29 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 #lines p{margin:2px 0}
 #help>div{display:flex;flex-direction:column;gap:14px}#help p{max-width:60ch}
 #fb label{display:block;margin:12px 0 4px}#fb select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;max-width:100%}#fb textarea{width:100%;box-sizing:border-box}
+
+.modes{display:flex;justify-content:center;gap:0;margin:0 auto 8px}
+.modes button{border-radius:0;padding:8px 16px;font-size:14px}
+.modes button:first-child{border-radius:3px 0 0 3px}.modes button:last-child{border-radius:0 3px 3px 0;margin-left:-1px}
+.modes button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent)}
+.hardnote{text-align:center;color:var(--bad)}
+body.hard .modes button[aria-pressed="true"]{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+.themes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.themes button{padding:4px 10px;font-size:13px}
+.themes button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent)}
+.pair{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0}
+#shop .penview{display:flex;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs .tab{padding:6px 12px;font-size:13px}
+.tabs .tab.on{background:var(--accent);color:var(--onaccent)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.item{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 6px;text-align:center;min-width:0}
+.item.on{border-color:var(--accent)}
+.item b{font:600 12px var(--mono);overflow-wrap:anywhere}
+.item button{padding:5px 8px;font-size:12px}
+.swatch{width:60px;height:60px;border-radius:50%;border:2px solid var(--line)}
+#codebox summary{cursor:pointer;font:600 13px var(--mono);color:var(--dim)}
+#codebox input{font:13px var(--mono);width:100%;margin:6px 0;padding:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:3px}
 </style>
 </head>
 <body>
@@ -209,16 +235,19 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
     <tr><td style="color:var(--t5)">lost in a mailing list</td><td>100 m</td></tr>
   </table>
   <div id="streakb" class="streak" hidden></div>
+  <div class="modes" id="modes" role="group" aria-label="Game mode"><button id="mnormal" type="button" aria-pressed="true">Normal &middot; 25 s</button><button id="mhard" type="button" aria-pressed="false">Hard &middot; 15 s</button></div>
+  <p class="small hardnote" id="hardnote" hidden>Hard mode gives you 15 seconds a prompt. Its scores, streak and leaderboard are kept apart from normal mode.</p>
   <div class="play">
     <button class="main big" id="today" type="button"></button>
     <button class="link" id="olderbtn" type="button" aria-expanded="false" aria-controls="older">Play older days</button>
     <div class="row" id="older" hidden></div>
   </div>
   <p class="small" id="note" style="text-align:center"></p>
-  <p style="text-align:center;margin:0"><button id="achbtn" type="button"></button></p>
+  <p class="pair"><button id="achbtn" type="button"></button><button id="shopbtn" type="button">Shop</button></p>
   <div id="stats" hidden><h3>Your stats</h3><div class="tiles" id="tiles"></div></div>
-  <p class="small">You get one go at each day. A wrong answer costs nothing but time, so keep trying until the clock runs out. Rarity is an estimate, not player statistics.</p>
+  <p class="small">You get one go at each day. A wrong answer costs nothing but time, so keep trying until the clock runs out. Rarity is our estimate. Once enough people have played, the game also shows how many players found each answer.</p>
   <p class="small"><button class="link" id="helplink" type="button" hidden>Suggest an answer</button> <button class="link" id="fblink" type="button" hidden>Send feedback</button> <a class="link" href="/updates/">What's new</a></p>
+  <div class="themes small" role="group" aria-label="Theme"><span>Theme</span><button type="button" data-pick="classic" aria-pressed="true">Classic</button><button type="button" data-pick="light" aria-pressed="false">Light</button><button type="button" data-pick="dark" aria-pressed="false">Dark</button></div>
 </section>
 
 <section id="play" class="over" hidden>
@@ -241,7 +270,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
     <p class="eyebrow" id="rq"></p>
     <h2 id="digging"></h2>
     <div id="dug" hidden>
-      <div class="score" id="pts"></div><p class="tier" id="tier"></p>
+      <div class="score" id="pts"></div><p class="tier" id="tier"></p><p class="small" id="found"></p>
       <p class="eyebrow">Deeper answers you could have given</p><div class="chips" id="more"></div>
     </div>
   </div></div>
@@ -264,6 +293,19 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
   <p class="small">Each one shows how to earn it. Unlocked ones light up.</p>
   <div class="achgrid" id="achgrid"></div>
   <p style="text-align:center"><button id="achback" type="button">Back to menu</button></p>
+</section>
+<section id="shop" hidden>
+  <div class="achhead"><h2>Shop</h2><span id="shoppts"></span></div>
+  <p class="small" id="shopnote" role="status"></p>
+  <div class="penview"><canvas id="shopview" aria-label="Your penguin, wearing your current outfit"></canvas></div>
+  <div class="tabs" id="shoptabs"></div>
+  <div class="items" id="shopitems"></div>
+  <details id="codebox" hidden><summary>Save code, to keep your points on another device</summary>
+    <p class="small">This code is your save. Type it in on another device or browser to get your points, shop items and achievements back. Anyone who has it can use your points, so keep it to yourself.</p>
+    <input id="savecode" readonly aria-label="Your save code"><div class="row"><button id="copycode" type="button">Copy code</button></div>
+    <input id="restorecode" placeholder="paste a save code here" aria-label="Save code to restore" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="row"><button id="restorebtn" type="button">Restore</button></div>
+    <p class="small" id="coderes" role="status"></p></details>
+  <p style="text-align:center"><button id="shopback" type="button">Back to menu</button></p>
 </section>
 <div id="toasts"></div>
 <section id="fb" hidden>
@@ -310,14 +352,16 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
 </main>
 <div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p>Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
-<script src="config.js?v=3.8"></script>
-<script src="data.js?v=3.8"></script>
-<script src="days.js?v=3.8"></script>
-<script src="sfx.js?v=3.8"></script>
-<script src="dig.js?v=3.8"></script>
-<script src="api.js?v=3.8"></script>
-<script src="achievements.js?v=3.8"></script>
-<script src="game.js?v=3.8"></script>
+<script src="config.js?v=4.0"></script>
+<script src="data.js?v=4.0"></script>
+<script src="days.js?v=4.0"></script>
+<script src="sfx.js?v=4.0"></script>
+<script src="dig.js?v=4.0"></script>
+<script src="api.js?v=4.0"></script>
+<script src="achievements.js?v=4.0"></script>
+<script src="shopdata.js?v=4.0"></script>
+<script src="shop.js?v=4.0"></script>
+<script src="game.js?v=4.0"></script>
 
 </body>
 </html>
