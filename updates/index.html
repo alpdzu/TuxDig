@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What's new in TuxDig</title>
+<meta name="description" content="The latest changes to TuxDig, the daily Linux trivia game.">
+<meta name="theme-color" content="#101729">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="What's new in TuxDig">
+<meta property="og:description" content="The latest changes to TuxDig, the daily Linux trivia game.">
+<meta property="og:image" content="https://tuxdig.com/og.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#eef1f6;--panel:#fff;--fg:#17213a;--dim:#58627a;--line:#c9d0de;--accent:#2746c7;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--sans:'IBM Plex Sans',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#101729;--panel:#18213a;--fg:#e8ecf7;--dim:#9aa5c0;--line:#2e3a5c;--accent:#8ea6ff;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--sans)}
+main{max-width:640px;margin:0 auto;padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+header{display:flex;justify-content:space-between;gap:12px;font:400 13px var(--mono);color:var(--dim);border-bottom:1px solid var(--line);padding-bottom:8px}
+a{color:var(--accent);text-underline-offset:3px}
+header a{color:var(--dim)}
+h1{font:700 clamp(30px,8vw,44px)/1.1 var(--mono);margin:6px 0 0;letter-spacing:-.02em}
+h2{font:700 20px/1.3 var(--mono);margin:0}
+.lead{color:var(--dim);margin:0}
+article{display:flex;flex-direction:column;gap:8px;padding-top:18px;border-top:1px solid var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;font:400 13px var(--mono);color:var(--dim)}
+.tag{font:600 12px var(--mono);border:1px solid var(--accent);color:var(--accent);border-radius:3px;padding:1px 8px}
+article.now .tag{background:var(--accent);color:var(--bg)}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px}
+li::marker{color:var(--dim)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/">&larr; Back to the game</a><span>tuxdig.com</span></header>
+<div>
+  <h1>What's new</h1>
+  <p class="lead">The latest changes to TuxDig, newest first.</p>
+</div>
+
+<article class="now">
+  <h2>Version 2.1</h2>
+  <div class="meta"><span class="tag">latest</span><time datetime="2026-12-17">17 December 2026</time></div>
+  <ul>
+    <li>This What's new page. Click the version number at the top of the game, or the link at the bottom of the menu, to open it.</li>
+  </ul>
+</article>
+
+<article>
+  <h2>Version 2.0</h2>
+  <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
+  <ul>
+    <li>A second week of questions: days 8 to 14, with 49 new prompts. Day 8 opens on 23 December.</li>
+    <li>New menu: one big <b>Play Day</b> button for today, and a <b>Play older days</b> button for everything you missed.</li>
+    <li>Everyone gets the same day at the same moment. A new day starts at midnight UTC (03:00 in Turkey), and changing the clock on your device unlocks nothing.</li>
+    <li>Stats and streaks: current streak, best streak, days finished, total depth, best day and your rarest find.</li>
+    <li>A better share card, with one coloured square per prompt for how rare each answer was.</li>
+    <li>Leaderboard percentages: after each day you see what top percent of players you are in.</li>
+    <li>A <b>Suggest an answer</b> link, so players can tell us about real answers the game is missing.</li>
+    <li>A proper tab icon, an icon for your phone's home screen, and a preview image when you share the link.</li>
+  </ul>
+</article>
+
+<article>
+  <h2>Version 1.2</h2>
+  <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
+  <ul>
+    <li>The sound when your penguin stops digging now matches how rare your answer was. A common answer gets a small thud, and a very rare one gets a deep boom and a full fanfare.</li>
+  </ul>
+</article>
+
+<article>
+  <h2>Version 1.1</h2>
+  <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
+  <ul>
+    <li>A <b>&larr; Menu</b> button while you answer, with a confirmation so you don't leave by accident.</li>
+    <li>Moved to its own hosting, so the page no longer carries a third-party badge.</li>
+    <li>Removed some leftover wording from the menu.</li>
+  </ul>
+</article>
+
+<article>
+  <h2>Version 1.0</h2>
+  <div class="meta"><time datetime="2026-12-16">16 December 2026</time></div>
+  <ul>
+    <li>TuxDig launches: seven Linux questions a day, 25 seconds each, and a penguin that digs deeper the rarer your answer is.</li>
+    <li>The first week of questions, days 1 to 7.</li>
+    <li>Sound effects, animations and a depth log.</li>
+  </ul>
+</article>
+</main>
+</body>
+</html>

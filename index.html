@@ -104,7 +104,7 @@ body.playing #scene{z-index:1}
 .over{z-index:2;display:block}
 body.playing #logbox{display:none}
 body.playing header{position:fixed;z-index:3;top:calc(var(--vt,0px) + env(safe-area-inset-top,0px) + 8px);left:max(12px,env(safe-area-inset-left,0px));border:0;background:#17213a;color:#fff;padding:4px 10px;border-radius:3px}
-body.playing header>span:first-child{display:none}
+body.playing header>:first-child{display:none}
 body.playing #scene span{top:calc(env(safe-area-inset-top,0px) + 8px);right:max(12px,env(safe-area-inset-right,0px))}
 .mid{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 46px);bottom:calc(38% + var(--clear,90px));display:flex;flex-direction:column;overflow-y:auto}
 .card{margin:auto auto 0;width:min(460px,100%);background:var(--panel);border:2px solid var(--accent);border-radius:6px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;text-align:center}
@@ -131,6 +131,7 @@ input:focus-visible{outline:none}
 #leave .box{max-width:380px;width:100%;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:14px}
 #leave h3{margin:0;font:700 17px var(--mono)}#leave p{margin:0;font-size:15px}
 #leave .row{justify-content:flex-end}
+#ver{color:inherit;text-decoration:none}#ver:hover{text-decoration:underline}
 .play{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0}
 button.big{font-size:20px;padding:16px 28px;width:min(100%,340px)}
 #today:not(.done){animation:ping 2.4s infinite}
@@ -150,7 +151,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 </head>
 <body>
 <main>
-<header><span id="ver" title="Game version"></span><div class="right"><button id="back" class="icon" type="button">&larr; Menu</button><span id="hud"></span><button id="snd" class="icon" aria-pressed="true">Sound on</button></div></header>
+<header><a id="ver" href="/updates/" title="What's new"></a><div class="right"><button id="back" class="icon" type="button">&larr; Menu</button><span id="hud"></span><button id="snd" class="icon" aria-pressed="true">Sound on</button></div></header>
 
 <div id="scene" hidden><canvas role="img" aria-label="A penguin digging down through snow and ice toward a cave of old computers"></canvas><span id="depth"></span></div>
 
@@ -173,7 +174,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
   <p class="small" id="note" style="text-align:center"></p>
   <div id="stats" hidden><h3>Your stats</h3><div class="tiles" id="tiles"></div></div>
   <p class="small">You get one go at each day. A wrong answer costs nothing but time, so keep trying until the clock runs out. Rarity is an estimate, not player statistics.</p>
-  <p class="small"><button class="link" id="helplink" type="button" hidden>Suggest an answer</button></p>
+  <p class="small"><button class="link" id="helplink" type="button" hidden>Suggest an answer</button> <a class="link" href="/updates/">What's new</a></p>
 </section>
 
 <section id="play" class="over" hidden>
