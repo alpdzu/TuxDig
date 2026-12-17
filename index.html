@@ -4,6 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TuxDig</title>
+<meta name="theme-color" content="#101729">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TuxDig">
+<meta property="og:title" content="TuxDig, a daily Linux trivia game">
+<meta property="og:description" content="Seven new Linux questions a day. The rarer your answer, the deeper the penguin digs.">
+<meta property="og:url" content="https://tuxdig.com/">
+<meta property="og:image" content="https://tuxdig.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TuxDig: a penguin digging through ice toward old computers">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TuxDig, a daily Linux trivia game">
+<meta name="twitter:description" content="Seven new Linux questions a day. The rarer your answer, the deeper the penguin digs.">
+<meta name="twitter:image" content="https://tuxdig.com/og.png">
 <meta name="description" content="TuxDig is a daily Linux trivia game. Seven questions a day, and the rarer your answer, the deeper the penguin digs.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap">
 <style>
@@ -113,6 +131,21 @@ input:focus-visible{outline:none}
 #leave .box{max-width:380px;width:100%;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:14px}
 #leave h3{margin:0;font:700 17px var(--mono)}#leave p{margin:0;font-size:15px}
 #leave .row{justify-content:flex-end}
+.play{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0}
+button.big{font-size:20px;padding:16px 28px;width:min(100%,340px)}
+#today:not(.done){animation:ping 2.4s infinite}
+#older{justify-content:center;max-width:420px}
+.link{border:0;padding:4px 2px;font-size:13px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile b{font:700 20px/1.2 var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile span{font:400 12px var(--mono);color:var(--dim)}
+textarea{width:100%;min-height:120px;resize:vertical;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:3px;padding:10px;font:400 16px/1.5 var(--mono)}
+textarea:focus-visible{outline:none;border-color:var(--accent)}
+.ok{color:var(--t2)}
+#share{white-space:pre-wrap;font-family:var(--mono),"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+#lines p{margin:2px 0}
+#help>div{display:flex;flex-direction:column;gap:14px}#help p{max-width:60ch}
 </style>
 </head>
 <body>
@@ -132,9 +165,15 @@ input:focus-visible{outline:none}
     <tr><td style="color:var(--t4)">built from source</td><td>70 m</td></tr>
     <tr><td style="color:var(--t5)">lost in a mailing list</td><td>100 m</td></tr>
   </table>
-  <div class="row" id="days"></div>
-  <p class="small" id="note"></p>
+  <div class="play">
+    <button class="main big" id="today" type="button"></button>
+    <button class="link" id="olderbtn" type="button" aria-expanded="false" aria-controls="older">Play older days</button>
+    <div class="row" id="older" hidden></div>
+  </div>
+  <p class="small" id="note" style="text-align:center"></p>
+  <div id="stats" hidden><h3>Your stats</h3><div class="tiles" id="tiles"></div></div>
   <p class="small">You get one go at each day. A wrong answer costs nothing but time, so keep trying until the clock runs out. Rarity is an estimate, not player statistics.</p>
+  <p class="small"><button class="link" id="helplink" type="button" hidden>Suggest an answer</button></p>
 </section>
 
 <section id="play" class="over" hidden>
@@ -165,9 +204,33 @@ input:focus-visible{outline:none}
 </section>
 
 <section id="end" hidden>
-  <div><h3>Depth reached, out of 700 m</h3><div class="score" id="total"></div><p class="tier" id="rank"></p></div>
+  <div><h3>Depth reached, out of 700 m</h3><div class="score" id="total"></div><p class="tier" id="rank"></p><div class="small" id="lines"></div></div>
   <pre id="share"></pre>
-  <div class="row"><button class="main" id="copy">Copy result</button><button id="again">Back to start</button></div>
+  <div class="row"><button class="main" id="copy">Copy result</button><button id="shareb" type="button" hidden>Share</button><button id="again">Back to start</button></div>
+  <p class="small" id="nextday"></p>
+</section>
+
+<section id="help" hidden>
+  <div id="helpintro">
+    <h2>Help us with the answers</h2>
+    <p>TuxDig is a small project that is only just getting started, and the answer lists are written by hand, so some real answers are missing. We would appreciate it if you took 2 to 3 minutes to help us with them.</p>
+    <p>We will show you a few questions from the game. Type any answers you can think of, one per line. The good ones get added to the game. We only save the question and your answer, nothing else about you.</p>
+    <div class="row"><button class="main" id="hstart" type="button">Let's go</button><button id="hback" type="button">Back</button></div>
+  </div>
+  <div id="helpq" hidden>
+    <p class="eyebrow" id="hnum"></p>
+    <h2 id="hq"></h2>
+    <p class="small" id="hhint"></p>
+    <label class="small" for="hans">Your answers, one per line</label>
+    <textarea id="hans" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="600"></textarea>
+    <p class="msg ok" id="hmsg" role="status"></p>
+    <div class="row"><button class="main" id="hsend" type="button">Send and next</button><button id="hskip" type="button">Skip</button></div>
+  </div>
+  <div id="hdone" hidden>
+    <h2>Thank you</h2>
+    <p id="hthanks"></p>
+    <div class="row"><button class="main" id="hdoneback" type="button">Back to start</button></div>
+  </div>
 </section>
 
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
@@ -178,6 +241,7 @@ input:focus-visible{outline:none}
 <script src="days.js"></script>
 <script src="sfx.js"></script>
 <script src="dig.js"></script>
+<script src="api.js"></script>
 <script src="game.js"></script>
 
 </body>

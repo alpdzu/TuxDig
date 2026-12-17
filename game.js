@@ -26,21 +26,48 @@ function suggest(p,raw){ // closest listed answer, only if exactly one is one ty
 const CFG=window.DEEPROOT||{},[LY,LM,LD]=(CFG.launch||"2026-12-13").split("-").map(Number),FIRST=Date.UTC(LY,LM-1,LD); // day 1
 $("ver").textContent="v"+(CFG.version||"1.0");
 const UNLOCK_ALL=!!CFG.unlockAll;
-function today(){if(UNLOCK_ALL)return DAYS.length-1;const d=new Date();return Math.max(0,Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-FIRST)/864e5))}
+let skew=0; // server time minus this device's clock, so a changed device clock cannot unlock days
+const nowMs=()=>Date.now()+skew;
+function today(){if(UNLOCK_ALL)return DAYS.length-1;return Math.max(0,Math.floor((nowMs()-FIRST)/864e5))} // every day starts at midnight UTC, for everyone
+const playable=()=>Math.min(today(),DAYS.length-1);
+async function syncClock(){try{const t0=Date.now(),r=await fetch(location.href.split("#")[0],{method:"HEAD",cache:"no-store"}),t1=Date.now(),d=Date.parse(r.headers.get("date")||"");if(d)skew=d+(t1-t0)/2-t1}catch{}}
 const mem={};
 const store={get(d){try{return JSON.parse(localStorage.getItem("deeproot.linux.day"+d))||mem[d]||null}catch{return mem[d]||null}},set(d,v){mem[d]=v;try{localStorage.setItem("deeproot.linux.day"+d,JSON.stringify(v))}catch{}}};
-let run,day,i,results,deadline,timer,label;
-function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end"].forEach(s=>$(s).hidden=s!==id)}
+let run,day,i,results,deadline,timer,label,doneAt,shownDay=-1;
+function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help"].forEach(s=>$(s).hidden=s!==id)}
 const total=r=>r.reduce((s,x)=>s+x.pts,0);
+const rankOf=s=>s>=500?"Kernel maintainer":s>=350?"Compiles for fun":s>=220?"Daily driver":s>=100?"Dual booter":"Live USB tourist";
+function dayLabel(d){const s=store.get(d);return s&&s.results.length===N?`${total(s.results)} m`:s?"resume":"play"}
+function stats(){
+  let played=0,totalM=0,best=0,rare=null;const ok=new Set();
+  DAYS.forEach((_,d)=>{const s=store.get(d);if(!s)return;totalM+=total(s.results);
+    if(s.results.length===N){played++;best=Math.max(best,total(s.results));if(s.doneAt===undefined||s.doneAt===d)ok.add(d)}
+    s.results.forEach(r=>{if(r.hit&&(!rare||r.hit.tier>rare.tier))rare={name:r.hit.name,tier:r.hit.tier}})});
+  let cur=0,t=today();if(!ok.has(t))t--;while(t>=0&&ok.has(t)){cur++;t--}
+  let bestRun=0,run=0;for(let d=0;d<DAYS.length;d++){run=ok.has(d)?run+1:0;bestRun=Math.max(bestRun,run)}
+  return{played,totalM,best,rare,cur,bestRun:Math.max(bestRun,cur)}}
+function renderStats(){
+  const s=stats(),box=$("stats");box.hidden=!s.played&&!s.totalM;if(box.hidden)return;
+  const tiles=[["Current streak",s.cur+(s.cur===1?" day":" days")],["Best streak",s.bestRun+(s.bestRun===1?" day":" days")],["Days finished",String(s.played)],["Total depth",s.totalM+" m"],["Best day",s.best?s.best+" m":"none yet"]];
+  if(s.rare)tiles.push(["Rarest find",s.rare.name,s.rare.tier]);
+  $("tiles").replaceChildren(...tiles.map(([l,v,t])=>{const d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");d.className="tile";b.textContent=v;sp.textContent=t!==undefined?`${l} · ${TIER[t]}`:l;if(t!==undefined)d.style.borderColor=`var(--t${t+1})`;d.append(b,sp);return d}))}
+function renderNote(){
+  const t=today(),last=DAYS.length-1;
+  if(t>=last&&!UNLOCK_ALL){$("note").textContent=t>last?"That is every question so far. New days are coming soon, and older days are still here.":"This is the newest day. More are coming soon.";return}
+  const at=FIRST+(t+1)*864e5,ms=Math.max(0,at-nowMs()),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);
+  const clock=new Date(at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  $("note").textContent=`Day ${t+2} unlocks in ${h?h+"h ":""}${m}m, at ${clock} your time. It is the same moment for everyone.`}
 function home(){clearInterval(timer);show("home");Dig.hide();$("logbox").hidden=true;$("hud").textContent="";
-  const now=today();
-  $("days").replaceChildren(...DAYS.map((_,d)=>{const b=document.createElement("button"),s=store.get(d),done=s&&s.results.length===N;
-    b.textContent=`Day ${d+1} · `+(d>now?"locked":done?`${total(s.results)} m`:s?"resume":d===now?"today":"play");
-    b.disabled=d>now;if(d===now&&!done)b.className="main";b.onclick=()=>start(d);return b}));
-  $("note").textContent=now<DAYS.length-1?"A new day unlocks at midnight.":now===DAYS.length-1?"This is the last day of the first week.":"The first week is over. Any day you missed is still here."}
-function save(){store.set(day,{results,deadline})}
+  const now=playable(),s=store.get(now),done=s&&s.results.length===N,b=$("today");shownDay=now;
+  b.textContent=done?`Day ${now+1} · ${total(s.results)} m`:s?`Resume Day ${now+1}`:`Play Day ${now+1}`;
+  b.className="main big"+(done?" done":"");b.onclick=()=>start(now);
+  $("olderbtn").hidden=now===0;$("older").hidden=true;$("olderbtn").setAttribute("aria-expanded","false");$("olderbtn").textContent="Play older days";
+  $("older").replaceChildren(...[...Array(now).keys()].reverse().map(d=>{const o=document.createElement("button");o.textContent=`Day ${d+1} · ${dayLabel(d)}`;o.onclick=()=>start(d);return o}));
+  $("helplink").hidden=!Api.on;renderStats();renderNote()}
+$("olderbtn").onclick=()=>{const open=$("older").hidden;$("older").hidden=!open;$("olderbtn").setAttribute("aria-expanded",String(open));$("olderbtn").textContent=open?"Hide older days":"Play older days"};
+function save(){store.set(day,{results,deadline,doneAt})}
 function start(d){
-  if(d>today())return;day=d;run=DAYS[d];const s=store.get(d);results=s?s.results.slice():[];deadline=s?s.deadline:0;label=`day ${d+1}`;
+  if(d>today()&&!UNLOCK_ALL)return;day=d;run=DAYS[d];const s=store.get(d);results=s?s.results.slice():[];deadline=s?s.deadline:0;doneAt=s?s.doneAt:undefined;label=`day ${d+1}`;
   $("log").innerHTML="";$("logbox").hidden=true;results.forEach((r,k)=>logLine(k,r));
   i=results.length;if(i===N)end();else ask()}
 function logLine(k,{hit,pts}){
@@ -56,7 +83,7 @@ function tick(){
   $("fuse").classList.toggle("low",left<6000);$("clock").classList.toggle("low",left<6000);$("clock").style.setProperty("--p",left/(SECS*10));$("clock").textContent=sec;
   if(sec!==lastSec){lastSec=sec;if(sec<=5&&sec>0&&!busy)Sfx.tick(sec)}if(!left)finish(null)}
 function finish(hit){
-  clearInterval(timer);quiet();const p=run[i],pts=hit?PTS[hit.tier]:0;results.push({hit,pts});deadline=0;save();
+  clearInterval(timer);quiet();const p=run[i],pts=hit?PTS[hit.tier]:0;results.push({hit,pts});deadline=0;if(results.length===N&&doneAt===undefined)doneAt=today();save();
   $("a").blur();show("reveal");
   $("rq").textContent=p.q;$("dug").hidden=true;$("next").hidden=true;
   $("digging").hidden=false;{const c=document.querySelector("#reveal .card");c.style.boxShadow="";c.style.borderColor=""}$("digging").textContent=hit?`${hit.name}! Digging…`:"";
@@ -69,12 +96,28 @@ function finish(hit){
     $("more").replaceChildren(...rare.slice(0,6).map((n,k)=>{const s=document.createElement("span");s.textContent=n;s.style.setProperty("--i",k);return s}));
     logLine(results.length-1,{hit,pts});
     $("next").textContent=i===N-1?"See total":"Next prompt";$("next").hidden=false;$("next").focus()})}
+const SQ=["\u2b1c","\ud83d\udfe9","\ud83d\udfe6","\ud83d\udfea","\ud83d\udfe7"],MISS="\u2b1b";
+let lb={day:null,all:null};
+const pct=r=>Math.max(1,Math.ceil(100*(r.better+1)/r.total));
+function shareText(){
+  const sum=total(results),st=stats(),bits=[];
+  if(st.cur>1)bits.push(`\ud83d\udd25 ${st.cur}-day streak`);
+  if(lb.day&&lb.day.total>=10)bits.push(`\ud83c\udfc6 Top ${pct(lb.day)}% ${day===today()?"today":"on day "+(day+1)}`);
+  return[`\ud83d\udc27 TuxDig \u00b7 Day ${day+1}`,`\u26cf\ufe0f ${sum} m deep \u00b7 ${rankOf(sum)}`,results.map(r=>r.hit?SQ[r.hit.tier]:MISS).join(""),bits.join(" \u00b7 "),"tuxdig.com"].filter(Boolean).join("\n")}
+function renderEnd(){
+  const st=stats(),L=[];
+  if(st.cur>0)L.push(`Streak: ${st.cur} ${st.cur===1?"day":"days"} in a row. Best: ${st.bestRun}.`);
+  if(lb.day)L.push(lb.day.total<10?`You are one of the first ${lb.day.total} players on this day.`:`You are in the top ${pct(lb.day)}% of ${lb.day.total} players on this day.`);
+  if(lb.all&&lb.all.total>=10)L.push(`Across every day you are in the top ${pct(lb.all)}% of all players.`);
+  $("lines").replaceChildren(...L.map(t=>{const p=document.createElement("p");p.textContent=t;return p}));
+  $("share").textContent=shareText()}
 function end(){
-  const sum=total(results);show("end");Dig.overview(results);$("hud").textContent=label;
+  const sum=total(results),d=day;show("end");Dig.overview(results);$("hud").textContent=label;lb={day:null,all:null};
   countUp($("total"),sum,v=>v+" m",1400);Sfx.fanfare(sum);
-  $("rank").textContent="Rank: "+(sum>=500?"Kernel maintainer":sum>=350?"Compiles for fun":sum>=220?"Daily driver":sum>=100?"Dual booter":"Live USB tourist");
-  $("share").textContent=`TuxDig, ${label}\n${sum} m of 700 m\n`+results.map((r,k)=>`${k+1} ${"#".repeat(r.hit?r.hit.tier+1:0).padEnd(5,".")} ${r.pts} m`).join("\n");
-  $("copy").textContent="Copy result"}
+  $("rank").textContent="Rank: "+rankOf(sum);
+  renderEnd();$("copy").textContent="Copy result";$("shareb").hidden=!navigator.share;
+  const t=today(),last=DAYS.length-1;$("nextday").textContent=t>=last&&!UNLOCK_ALL?"New days are coming soon.":`Day ${t+2} unlocks at midnight UTC.`;
+  if(Api.on)Api.submitScore(d,sum).then(()=>Promise.all([Api.dayRank(d,sum),Api.overallRank()])).then(([a,b])=>{if(day!==d||$("end").hidden)return;lb={day:a,all:b};renderEnd()})}
 let busy=null; // AbortController while Claude is checking
 const askClaude=window.claude?.use?window.claude.use("sample").catch(()=>null):Promise.resolve(null);
 let aiOff=false;
@@ -138,10 +181,39 @@ $("skip").onclick=()=>{quiet();finish(null)};
 $("next").onclick=()=>{if(++i<N)ask();else end()};
 $("again").onclick=home;
 if($("reset"))$("reset").onclick=()=>{const d=Math.min(today(),DAYS.length-1);delete mem[d];try{localStorage.removeItem("deeproot.linux.day"+d)}catch{}home()};
+$("shareb").onclick=()=>{try{navigator.share({text:$("share").textContent})}catch{}};
 $("copy").onclick=()=>{const fail=()=>{getSelection().selectAllChildren($("share"));$("copy").textContent="Selected, now copy it"};
   try{navigator.clipboard.writeText($("share").textContent).then(()=>$("copy").textContent="Copied",fail)}catch{fail()}};
 $("a").addEventListener("input",e=>Sfx.key(e.inputType==="deleteContentBackward"));
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!=="snd"&&!b.disabled)Sfx.click()});
 function sndLabel(){const m=Sfx.muted();$("snd").textContent=m?"Sound off":"Sound on";$("snd").setAttribute("aria-pressed",String(!m))}
 $("snd").onclick=()=>{Sfx.toggle();sndLabel()};sndLabel();
+
+// Suggest an answer: ask a few questions from days that are not coming up soon, and save new answers.
+let hq=[],hi=0,hSent=0,hKnown=0;
+function helpPool(){const t=today(),pool=[];DAYS.forEach((d,di)=>{if(di<t||di>=t+5)d.forEach(p=>pool.push({day:di,p}))});return pool.length?pool:DAYS.flatMap((d,di)=>d.map(p=>({day:di,p})))}
+function helpShow(part){["helpintro","helpq","hdone"].forEach(x=>$(x).hidden=x!==part)}
+function helpOpen(){show("help");helpShow("helpintro");hSent=0;hKnown=0}
+function helpAsk(){
+  if(hi>=hq.length){helpShow("hdone");$("hthanks").textContent=hSent?`${hSent} new ${hSent===1?"answer":"answers"} sent. We will check them and add the good ones. Come back any time to help more.`:"No worries. Come back any time if you think of more answers.";return}
+  const {p}=hq[hi];helpShow("helpq");$("hnum").textContent=`QUESTION ${hi+1} OF ${hq.length}`;$("hq").textContent=p.q;$("hhint").textContent=p.hint;$("hans").value="";$("hmsg").textContent="";$("hsend").disabled=false;$("hans").focus()}
+$("helplink").onclick=helpOpen;
+$("hback").onclick=home;$("hdoneback").onclick=home;
+$("hstart").onclick=()=>{const pool=helpPool();for(let k=pool.length-1;k>0;k--){const r=Math.floor(Math.random()*(k+1));[pool[k],pool[r]]=[pool[r],pool[k]]}hq=pool.slice(0,5);hi=0;helpAsk()};
+$("hskip").onclick=()=>{hi++;helpAsk()};
+$("hsend").onclick=async()=>{
+  const {day:d,p}=hq[hi],seen=new Set(),fresh=[];let known=0;
+  for(const raw of $("hans").value.split(/[\n;]+/)){const a=raw.trim().replace(/\s+/g," ").slice(0,80);if(!a)continue;const k=normFor(p)(a);if(!k||seen.has(k))continue;seen.add(k);
+    if(match(p,a))known++;else fresh.push(a)}
+  if(!fresh.length&&!known){$("hmsg").textContent="Type at least one answer, or press Skip.";return}
+  $("hsend").disabled=true;$("hmsg").textContent="Sending…";
+  const sent=(await Promise.all(fresh.slice(0,10).map(a=>Api.suggest(d,p.q,a)))).filter(Boolean).length;
+  hSent+=sent;hKnown+=known;
+  $("hmsg").textContent=(sent?`${sent} sent. `:"")+(known?`${known} ${known===1?"was":"were"} already in the game. `:"")+(fresh.length&&!sent?"Could not send right now. ":"");
+  setTimeout(()=>{hi++;helpAsk()},1100)};
+
+// Keep the day, the countdown and the menu fresh.
+setInterval(()=>{if(!$("home").hidden){if(playable()!==shownDay)home();else renderNote()}},20000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncClock().then(()=>{if(!$("home").hidden)home()})});
 home();
+syncClock().then(()=>{if(!$("home").hidden)home()});
