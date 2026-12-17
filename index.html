@@ -188,6 +188,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 #share{white-space:pre-wrap;font-family:var(--mono),"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 #lines p{margin:2px 0}
 #help>div{display:flex;flex-direction:column;gap:14px}#help p{max-width:60ch}
+#fb label{display:block;margin:12px 0 4px}#fb select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;max-width:100%}#fb textarea{width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -217,7 +218,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
   <p style="text-align:center;margin:0"><button id="achbtn" type="button"></button></p>
   <div id="stats" hidden><h3>Your stats</h3><div class="tiles" id="tiles"></div></div>
   <p class="small">You get one go at each day. A wrong answer costs nothing but time, so keep trying until the clock runs out. Rarity is an estimate, not player statistics.</p>
-  <p class="small"><button class="link" id="helplink" type="button" hidden>Suggest an answer</button> <a class="link" href="/updates/">What's new</a></p>
+  <p class="small"><button class="link" id="helplink" type="button" hidden>Suggest an answer</button> <button class="link" id="fblink" type="button" hidden>Send feedback</button> <a class="link" href="/updates/">What's new</a></p>
 </section>
 
 <section id="play" class="over" hidden>
@@ -265,6 +266,24 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
   <p style="text-align:center"><button id="achback" type="button">Back to menu</button></p>
 </section>
 <div id="toasts"></div>
+<section id="fb" hidden>
+  <div id="fbform">
+    <h2>Send feedback</h2>
+    <p>Ideas, bugs, things you did not like, anything. Türkçe de olur. We read everything. We only save your message and the type you pick, nothing else about you. We cannot reply, so do not include contact details.</p>
+    <label class="small" for="fbkind">Type</label>
+    <select id="fbkind"><option value="suggestion">Suggestion</option><option value="bug">Bug</option><option value="criticism">Criticism / Eleştiri</option><option value="praise">Something you liked</option><option value="other">Other</option></select>
+    <label class="small" for="fbmsg">Your message</label>
+    <textarea id="fbmsg" maxlength="1000" rows="6"></textarea>
+    <p class="small" id="fbcount">0 / 1000</p>
+    <p class="msg ok" id="fbstat" role="status"></p>
+    <div class="row"><button class="main" id="fbsend" type="button">Send</button><button id="fbback" type="button">Back</button></div>
+  </div>
+  <div id="fbdone" hidden>
+    <h2>Thank you</h2>
+    <p>Your message was sent.</p>
+    <div class="row"><button class="main" id="fbdoneback" type="button">Back to menu</button></div>
+  </div>
+</section>
 <section id="help" hidden>
   <div id="helpintro">
     <h2>Help us with the answers</h2>
@@ -291,14 +310,14 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
 </main>
 <div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p>Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
-<script src="config.js?v=3.6"></script>
-<script src="data.js?v=3.6"></script>
-<script src="days.js?v=3.6"></script>
-<script src="sfx.js?v=3.6"></script>
-<script src="dig.js?v=3.6"></script>
-<script src="api.js?v=3.6"></script>
-<script src="achievements.js?v=3.6"></script>
-<script src="game.js?v=3.6"></script>
+<script src="config.js?v=3.7"></script>
+<script src="data.js?v=3.7"></script>
+<script src="days.js?v=3.7"></script>
+<script src="sfx.js?v=3.7"></script>
+<script src="dig.js?v=3.7"></script>
+<script src="api.js?v=3.7"></script>
+<script src="achievements.js?v=3.7"></script>
+<script src="game.js?v=3.7"></script>
 
 </body>
 </html>

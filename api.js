@@ -20,4 +20,5 @@ const Api=(()=>{
     submitScore:(day,meters)=>on?rpc("submit_score",{p_player:player(),p_day:day,p_meters:meters}).catch(()=>{}):Promise.resolve(),
     dayRank:(day,meters)=>on?rpc("day_rank",{p_day:day,p_meters:meters}).then(row).catch(()=>null):Promise.resolve(null),
     overallRank:()=>on?rpc("overall_rank",{p_player:player()}).then(row).catch(()=>null):Promise.resolve(null),
+    feedback:(kind,msg)=>window.TUXTEST?Promise.resolve(true):on?rpc("submit_feedback",{p_kind:kind,p_msg:msg,p_player:player()}).then(()=>true).catch(()=>false):Promise.resolve(false),
     suggest:(day,q,answer)=>on?rpc("submit_suggestion",{p_day:day,p_q:q,p_answer:answer,p_player:player()}).then(()=>true).catch(()=>false):Promise.resolve(false)}})();

@@ -35,7 +35,7 @@ async function syncClock(){try{const t0=Date.now(),r=await fetch(location.href.s
 const mem={};
 const store={get(d){try{return JSON.parse(localStorage.getItem(SK+d))||mem[d]||null}catch{return mem[d]||null}},set(d,v){mem[d]=v;try{localStorage.setItem(SK+d,JSON.stringify(v))}catch{}}};
 let run,day,i,results,deadline,timer,label,doneAt,shownDay=-1;
-function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach"].forEach(s=>$(s).hidden=s!==id)}
+function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb"].forEach(s=>$(s).hidden=s!==id)}
 const total=r=>r.reduce((s,x)=>s+x.pts,0);
 const rankOf=s=>s>=500?"Kernel maintainer":s>=350?"Compiles for fun":s>=220?"Daily driver":s>=100?"Dual booter":"Live USB tourist";
 function dayLabel(d){const s=store.get(d);return s&&s.results.length===N?`${total(s.results)} m`:s?"resume":"play"}
@@ -76,7 +76,7 @@ function home(){clearInterval(timer);show("home");Dig.hide();$("logbox").hidden=
   b.className="main big"+(done?" done":"");b.onclick=()=>start(now);
   $("olderbtn").hidden=now===0;$("older").hidden=true;$("olderbtn").setAttribute("aria-expanded","false");$("olderbtn").textContent="Play older days";
   $("older").replaceChildren(...[...Array(now).keys()].reverse().map(d=>{const o=document.createElement("button");o.textContent=`Day ${d+1} · ${dayLabel(d)}`;o.onclick=()=>start(d);return o}));
-  $("helplink").hidden=!Api.on;$("achbtn").textContent=`Achievements \u00b7 ${Ach.count()}/${Ach.total}`;renderStats();renderStreak();renderNote();checkAch();$("achbtn").textContent=`Achievements \u00b7 ${Ach.count()}/${Ach.total}`}
+  $("helplink").hidden=!Api.on;$("fblink").hidden=!(Api.on||TEST);$("achbtn").textContent=`Achievements \u00b7 ${Ach.count()}/${Ach.total}`;renderStats();renderStreak();renderNote();checkAch();$("achbtn").textContent=`Achievements \u00b7 ${Ach.count()}/${Ach.total}`}
 $("olderbtn").onclick=()=>{const open=$("older").hidden;$("older").hidden=!open;$("olderbtn").setAttribute("aria-expanded",String(open));$("olderbtn").textContent=open?"Hide older days":"Play older days"};
 function save(){store.set(day,{results,deadline,doneAt})}
 function start(d){
@@ -108,7 +108,7 @@ function finish(hit){
     const rare=[...p.t[4].split(";"),...p.t[3].split(";")].map(e=>e.split("|")[0]).filter(n=>!hit||n!==hit.name);
     $("more").replaceChildren(...rare.slice(0,6).map((n,k)=>{const s=document.createElement("span");s.textContent=n;s.style.setProperty("--i",k);return s}));
     logLine(results.length-1,{hit,pts});
-    if(hit&&left>=(SECS-3)*1000)Ach.grant("fast");if(hit&&left>0&&left<1000)Ach.grant("buzzer");{const h=new Date().getHours();if(h>=2&&h<5)Ach.grant("night")}checkAch();
+    if(hit&&left>=(SECS-3)*1000)Ach.grant("fast");if(hit&&left>0&&left<1000)Ach.grant("buzzer");{const h=new Date().getHours();if(h>=2&&h<5)Ach.grant("night");if(h>=5&&h<8)Ach.grant("early")}checkAch();
     $("next").textContent=i===N-1?"See total":"Next prompt";$("next").hidden=false;$("next").focus()})}
 const SQ=["\u2b1c","\ud83d\udfe9","\ud83d\udfe6","\ud83d\udfea","\ud83d\udfe7"],MISS="\u2b1b";
 let lb={day:null,all:null};
@@ -254,9 +254,9 @@ function shareCanvas(){
   g.fillStyle=acc;g.font=`700 46px ${M}`;g.fillText("tuxdig.com",96,H-90);
   return c}
 function shareBlob(){return new Promise(ok=>{const c=shareCanvas();c.toBlob(b=>ok(b),"image/png")})}
-async function saveImage(){const b=await shareBlob();if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`tuxdig-day-${day+1}.png`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);Ach.grant("cat")}
+async function saveImage(){const b=await shareBlob();if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`tuxdig-day-${day+1}.png`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);Ach.grant("cat");Ach.grant("img")}
 async function shareImage(){const b=await shareBlob();if(!b)return;const f=new File([b],`tuxdig-day-${day+1}.png`,{type:"image/png"});
-  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:shareText()});Ach.grant("cat");return}}catch{return}
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:shareText()});Ach.grant("cat");Ach.grant("img");return}}catch{return}
   saveImage()}
 $("saveimg").onclick=saveImage;$("shareimg").onclick=shareImage;
 $("shareb").onclick=()=>{try{navigator.share({text:$("share").textContent})}catch{}};
@@ -291,6 +291,17 @@ $("hsend").onclick=async()=>{
   hSent+=sent;hKnown+=known;if(sent)Ach.grant("pr");
   $("hmsg").textContent=(sent?`${sent} sent. `:"")+(known?`${known} ${known===1?"was":"were"} already in the game. `:"")+(fresh.length&&!sent?"Could not send right now. ":"");
   setTimeout(()=>{hi++;helpAsk()},1100)};
+
+// Feedback: a note to the maker.
+function fbOpen(){show("fb");$("fbform").hidden=false;$("fbdone").hidden=true;$("fbmsg").value="";$("fbstat").textContent="";$("fbsend").disabled=false;$("fbmsg").focus()}
+$("fblink").onclick=fbOpen;$("fbback").onclick=home;$("fbdoneback").onclick=home;
+$("fbmsg").oninput=()=>{$("fbcount").textContent=`${$("fbmsg").value.length} / 1000`};
+$("fbsend").onclick=async()=>{
+  const m=$("fbmsg").value.trim();if(m.length<3){$("fbstat").textContent="Write a few words first.";return}
+  $("fbsend").disabled=true;$("fbstat").textContent="Sending…";
+  const ok=await Api.feedback($("fbkind").value,m);
+  if(!ok){$("fbstat").textContent="Could not send right now. Please try again later.";$("fbsend").disabled=false;return}
+  Ach.grant("fb");$("fbform").hidden=true;$("fbdone").hidden=false;$("fbdone").querySelector("button").focus()};
 
 // Keep the day, the countdown and the menu fresh.
 setInterval(()=>{if(!$("home").hidden){if(playable()!==shownDay)home();else renderNote()}},20000);
