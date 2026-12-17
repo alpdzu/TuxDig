@@ -78,6 +78,7 @@ const DEFS=[
  {id:"own15",ic:"15",n:"Walk-in wardrobe",d:"Own 15 shop items.",r:3},
  {id:"hats",ic:"^",n:"Hat collector",d:"Own every hat in the shop.",r:4},
  {id:"dress",ic:"fit",n:"Dressed up",d:"Wear a hat, a scarf, a colour and something on your face at once.",r:2},
+ {id:"hopper",ic:"5x",n:"Distro hopper",d:"Own five distro skins.",r:3},
  {id:"spend",ic:"1k",n:"Big spender",d:"Spend 1,000 points in the shop.",r:3},
  {id:"look",ic:"UI",n:"Interior design",d:"Change the look of the menu in the shop.",r:1},
  {id:"theme",ic:"Aa",n:"Light switch",d:"Switch the theme from the menu.",r:1},
@@ -88,6 +89,14 @@ const DEFS=[
  {id:"vimq",ic:":q",n:"Trapped in Vim",d:"You tried to leave Vim.",r:2,secret:true,hint:"Every Vim user remembers the first time they could not get out. Try to get out."},
  {id:"arch",ic:"btw",n:"By the way",d:"You told everyone what you run.",r:2,secret:true,hint:"Let everyone know which distro you use, and do not forget to mention it. Say it as a full sentence."},
  {id:"konami",ic:"30",n:"Thirty lives",d:"You entered a famous cheat code.",r:3,secret:true,hint:"A legendary cheat code from the 1980s. Use your keyboard while you play."},
+ {id:"sl",ic:"sl",n:"Choo choo",d:"You mistyped a command and a train came through.",r:2,secret:true,hint:"A famous typo of one of the most common commands. Somebody put a train inside it on purpose."},
+ {id:"fetch",ic:"~$",n:"Show off your setup",d:"You printed your system info with a logo.",r:2,secret:true,hint:"One word prints a logo and your specs, and Linux users love to share the screenshot."},
+ {id:"fork",ic:":()",n:"Fork bomb",d:"You ran the most famous one-liner that crashes a computer.",r:4,secret:true,hint:"A short string of punctuation that copies itself until the machine gives up. Type it exactly."},
+ {id:"sandwich",ic:"BLT",n:"Sudo sandwich",d:"You got a sandwich by asking with the right permissions.",r:2,secret:true,hint:"A famous web comic: asking for lunch only works if you have the right permissions."},
+ {id:"exit",ic:"^D",n:"No exit",d:"You tried to close the shell and it said no.",r:1,secret:true,hint:"Politely ask the shell to close. Just one word. It will not let you go."},
+ {id:"honk",ic:"10x",n:"Honk honk",d:"You poked the penguin ten times.",r:2,secret:true,hint:"Give the penguin some attention. A lot of it, in quick succession."},
+ {id:"sex",ic:"18+",n:"Touch grass",d:"You typed the one word Linux users were never supposed to say.",r:2,secret:true,hint:"The thing the internet says Linux users never get. One short word."},
+ {id:"rude",ic:"#@!",n:"You kiss your mother with that mouth?",d:"You said something rude.",r:1,secret:true,hint:"Wash your mouth out. Say something you would never say in front of your mother."},
  {id:"reboot",ic:"0%",n:"Off and on again",d:"The kernel gave up and you brought it back.",r:3,secret:true,hint:"Make the system give up completely: say what happens when a kernel cannot go on. Then wait, or reload the page."},
  {id:"trophy",ic:"\u2605",n:"Trophy case",d:"Unlock 10 other achievements.",r:3}
 ];

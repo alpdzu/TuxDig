@@ -31,6 +31,8 @@ function noteSeen(){let v={};try{v=JSON.parse(localStorage.getItem(SEENK))||{}}c
   if((v.m||[]).length>=8)G("phases");if(["day","sunrise","sunset","night"].every(x=>(v.t||[]).includes(x))&&["none","snow","rain","blizzard"].every(x=>(v.p||[]).includes(x)))G("forecast")}
 // what the penguin wears (set from the shop)
 let look={};
+let penX=0,penY=0,penZ=1; // where the penguin was last drawn, for clicks on him
+const DISTRO={ubuntu:["#e95420","U","#fff"],debian:["#d70a53","D","#fff"],arch:["#1793d1","A","#fff"],fedora:["#3c6eb4","F","#fff"],mint:["#87cf3e","M","#17321a"],gentoo:["#54487a","G","#fff"],suse:["#73ba25","S","#17321a"],manjaro:["#35bf5c","M","#0d2a17"],nixos:["#7ebae4","N","#10263a"],kali:["#367bf0","K","#fff"]};
 const SKINS={default:["#34507e","#2a426a","#f6f3ea"],arctic:["#6f9cc8","#5a86b0","#ffffff"],rose:["#b5587a","#9a4766","#ffeef3"],shadow:["#2b2f3d","#20232f","#c9cbd6"],mint:["#3f9a85","#2f806d","#effcf7"],ember:["#c2562a","#a2441f","#fff0d8"],golden:["#d9a912","#b98c0a","#fff6c8"],lavender:["#8a78c8","#7060ae","#f3effc"],coral:["#e0705a","#c45a46","#fff1ea"],lime:["#78a82a","#638f1f","#f6fbe0"],snow:["#dfe8f2","#c4d1e0","#ffffff"],midnight:["#2a2158","#1f1845","#d9d3ff"],cyber:["#7b2fd0","#5f22a8","#e8ffe6"]};
 const SCARVES={red:["#d9453b"],blue:["#2f6fe0"],green:["#2f9e5b"],yellow:["#f4c430"],purple:["#8a4fd0"],rainbow:["#e0443a","#f29a2e","#f4d03f","#3fae5a","#3a7bd5","#8a4fd0"],candy:["#d9453b","#ffffff","#d9453b","#ffffff"],orange:["#ee7b30"],pink:["#ec6fa8"],teal:["#2aa6a0"],black:["#2b2b33"],tuxedo:["#2b2f3d","#ffffff","#2b2f3d","#ffffff"],sunset:["#ee7b30","#ec6fa8","#8a4fd0"],sea:["#2f6fe0","#ffffff","#2f6fe0","#ffffff"]};
 const TIERS=[10,25,45,70,100];
@@ -164,6 +166,7 @@ function penguin(t,ps,pt){ // y = 0 is the floor the drill touches
   const tap=u1?Math.max(0,Math.sin(t/(u3?60:u2?95:170)))*(u3?4.5:3.6):0;
   oval(-9,-17,6,3,"#f0a03c");oval(9,-17-tap,6,3,"#f0a03c");
   oval(0,-34,15,19,cb);oval(0,-30,10,13,cv);
+  if(look.distro&&DISTRO[look.distro]){const [col,ch,tc]=DISTRO[look.distro];dot(-5.6,-37,4,"#fff");dot(-5.6,-37,3.4,col);g.fillStyle=tc;g.font="700 5px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(ch,-5.6,-36.8)} // a distro badge on his chest
   if(held){g.save();g.translate(0,-15);drillArt(t,dig);g.restore()}
   for(const s of[-1,1]){g.save();g.translate(s*13,-41);
     if(s===-1&&wRaise>.01){g.rotate(-(.25+wRaise*2.0));oval(0,9,4,11,cf);dot(0,4.5,3.1,"#e8ecf5");dot(0,4.5,2.2,"#fff");g.strokeStyle="#14203a";g.lineWidth=.8;g.beginPath();g.moveTo(0,4.5);g.lineTo(Math.cos(t/90)*1.7,4.5+Math.sin(t/90)*1.7);g.moveTo(0,4.5);g.lineTo(0,3);g.stroke()}
@@ -291,6 +294,7 @@ function draw(t=0){
   const lamp=Math.max(clamp((depth-100)/250)*.45,night?.55:tod!=="day"?.15:0)*(.92+.08*Math.sin(t/90));
   if(lamp>.01&&!whole){const gl=g.createRadialGradient(mid,py-26*Z,16,mid,py-26*Z,(night?175:140)*Z);gl.addColorStop(0,`rgba(255,240,170,${lamp})`);gl.addColorStop(1,"rgba(255,240,170,0)");rect(mid-190*Z,py-220*Z,380*Z,380*Z,gl)}
   const pt=t-poseAt;
+  penX=mid;penY=py;penZ=whole?.6:Z;
   if(whole){g.save();g.translate(mid,py);g.scale(.6,.6);penguin(t,"idle",0);g.restore()}else{g.save();g.translate(mid,py);g.scale(Z,Z);penguin(t,pose,pt);g.restore()}
   // chips, sparkles and shock rings, all relative to the penguin
   bits=bits.filter(b=>b.life>0);for(const b of bits){b.x+=b.vx;b.m+=b.vy;b.vy+=.35;b.life--;rect(mid+b.x*Z,py+b.m*Z,b.r*Z,b.r*Z,b.c)}
@@ -352,6 +356,7 @@ return{
     if(calm()){depth=to;pose="cheer";react=TIERS.indexOf(gain);poseAt=now;draw(now);tag.hidden=false;sfx("arrive",TIERS.indexOf(gain));done();return}
     pose="dig";poseAt=now;anim={from,to,gain,start:now,ms:900+gain*18,seen:new Set(),done};
     sfx("drill",anim.ms,gain);run()},
+  penguinBox:()=>({x:penX,y:penY,z:penZ}),
   dance(ms=5000){const end=performance.now()+ms,go=()=>{if(performance.now()>end||box.hidden)return;pose="cheer";react=4;poseAt=performance.now();run();setTimeout(go,CHEER()*.9)};go()},
   redraw(){if(!box.hidden&&!raf)draw(performance.now())}
 }})();

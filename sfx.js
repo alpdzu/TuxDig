@@ -2,11 +2,14 @@
 const Sfx=(()=>{
 let ctx=null,out=null,noiseBuf=null,amb=null,muted=false,ambOn=false,lastD=0;
 try{muted=localStorage.getItem("deeproot.mute")==="1"}catch{}
+const OPT={vol:1,amb:true,fx:true,ui:true,ach:true},BASE=.8; // the sound settings: master volume, and which kinds of sound play
+try{Object.assign(OPT,JSON.parse(localStorage.getItem("tuxdig.snd")))}catch{}
+const gainNow=()=>muted?0:BASE*Math.max(0,Math.min(1,Number(OPT.vol)));
 const AC=window.AudioContext||window.webkitAudioContext;
 const NOTES=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98];
 function wake(){
   if(!AC)return null;
-  if(!ctx){try{ctx=new AC();out=ctx.createGain();out.gain.value=muted?0:.8;const comp=ctx.createDynamicsCompressor();out.connect(comp);comp.connect(ctx.destination);
+  if(!ctx){try{ctx=new AC();out=ctx.createGain();out.gain.value=gainNow();const comp=ctx.createDynamicsCompressor();out.connect(comp);comp.connect(ctx.destination);
     noiseBuf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch{ctx=null;return null}}
   if(ctx.state==="suspended")ctx.resume().catch(()=>{});
   return ctx}
@@ -72,8 +75,20 @@ const api={
     for(let i=0;i<n;i++)tone(NOTES[i],{type:"triangle",dur:.45,vol:.12,delay:i*.11});
     if(total>=350){const t0=n*.11;[0,2,4].forEach(k=>tone(NOTES[k+2],{type:"triangle",dur:1,vol:.1,delay:t0}));noise({dur:.8,vol:.05,f0:6000,type:"highpass",delay:t0})}},
   toggle(){muted=!muted;try{localStorage.setItem("deeproot.mute",muted?"1":"0")}catch{}
-    if(out)out.gain.setTargetAtTime(muted?0:.8,ctx.currentTime,.05);
+    if(out)out.gain.setTargetAtTime(gainNow(),ctx.currentTime,.05);
     if(!muted){wake();if(ambOn)api.ambient(lastD>=0?lastD:0);api.click()}return muted},
+  honk(){tone(430,{type:"sawtooth",dur:.17,vol:.1,to:330});tone(440,{type:"square",dur:.17,vol:.04,to:340,delay:.01});tone(520,{type:"sawtooth",dur:.2,vol:.09,to:420,delay:.19})},
+  choo(){tone(740,{dur:.55,vol:.06,to:880});tone(554,{dur:.55,vol:.05,to:660,delay:.02});for(let i=0;i<14;i++)noise({dur:.1,vol:.07,f0:900,f1:300,q:.6,delay:.7+i*.27})},
   muted:()=>muted
 };
+// each kind of sound can be switched off, and the ambient sound remembers where it was so it can start again
+const CAT={key:"ui",click:"ui",tick:"ui",blip:"ui",nope:"ui",ach:"ach",drill:"fx",arrive:"fx",result:"fx",miss:"fx",fanfare:"fx",honk:"fx",choo:"fx"};
+for(const [k,c] of Object.entries(CAT)){const f=api[k];api[k]=(...a)=>OPT[c]?f(...a):undefined}
+let wantAmb=false,wantD=0;const amb0=api.ambient,stop0=api.stopAmbient;
+api.ambient=d=>{wantAmb=true;wantD=d;if(OPT.amb)amb0(d)};
+api.stopAmbient=()=>{wantAmb=false;stop0()};
+api.opts=()=>({...OPT});
+api.set=(k,v)=>{OPT[k]=v;try{localStorage.setItem("tuxdig.snd",JSON.stringify(OPT))}catch{}
+  if(k==="vol"&&out)out.gain.setTargetAtTime(gainNow(),ctx.currentTime,.05);
+  if(k==="amb"){if(!v)stop0();else if(wantAmb)amb0(wantD)}};
 return api})();

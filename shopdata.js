@@ -6,7 +6,8 @@ const SHOP_SLOTS=[
  {id:"scarf",name:"Scarves",free:"red",freeName:"Red scarf"},
  {id:"skin",name:"Colours",free:"default",freeName:"Classic blue"},
  {id:"face",name:"Face",free:"none",freeName:"Nothing"},
- {id:"look",name:"Menu looks",free:"classic",freeName:"Classic"}];
+ {id:"look",name:"Menu looks",free:"classic",freeName:"Classic"},
+ {id:"distro",name:"Distro skins",free:"none",freeName:"No badge"}];
 const SHOP_ITEMS=[
  {slot:"hat",key:"beanie",name:"Beanie",cost:75},{slot:"hat",key:"party",name:"Party hat",cost:100},{slot:"hat",key:"bunny",name:"Bunny ears",cost:125},
  {slot:"hat",key:"santa",name:"Santa hat",cost:125},{slot:"hat",key:"chef",name:"Chef hat",cost:140},{slot:"hat",key:"flowers",name:"Flower crown",cost:160},
@@ -30,5 +31,11 @@ const SHOP_ITEMS=[
  {slot:"look",key:"sakura",name:"Sakura",cost:125,c:["#c2377a","#ff9cc8"]},{slot:"look",key:"amber",name:"Amber",cost:125,c:["#b45309","#ffb454"]},
  {slot:"look",key:"violet",name:"Violet",cost:125,c:["#6d3fc9","#b79cff"]},{slot:"look",key:"crimson",name:"Crimson",cost:125,c:["#b8242f","#ff8a90"]},
  {slot:"look",key:"lagoon",name:"Lagoon",cost:125,c:["#0f766e","#5eead4"]},{slot:"look",key:"slate",name:"Slate",cost:125,c:["#333a4a","#cfd6e6"]},
- {slot:"look",key:"gold",name:"Gold",cost:200,c:["#9a6b00","#ffd25a"]},{slot:"look",key:"terminal",name:"Terminal",cost:200,c:["#0a7a2f","#5dff8a"]}
+ {slot:"look",key:"gold",name:"Gold",cost:200,c:["#9a6b00","#ffd25a"]},{slot:"look",key:"terminal",name:"Terminal",cost:200,c:["#0a7a2f","#5dff8a"]},
+ // distro skins: a badge on the penguin's chest, and the menu takes the distro's colour while the menu look is Classic
+ {slot:"distro",key:"ubuntu",name:"Ubuntu",cost:150,c:["#c7401a","#ff8a5c"]},{slot:"distro",key:"debian",name:"Debian",cost:150,c:["#a80030","#ff7a9c"]},
+ {slot:"distro",key:"arch",name:"Arch",cost:150,c:["#0f6fa3","#5cc0f2"]},{slot:"distro",key:"fedora",name:"Fedora",cost:150,c:["#2b5aa0","#7fb0ee"]},
+ {slot:"distro",key:"mint",name:"Mint",cost:150,c:["#4a8a14","#9be25a"]},{slot:"distro",key:"suse",name:"openSUSE",cost:150,c:["#4c8a0e","#9ae04a"]},
+ {slot:"distro",key:"manjaro",name:"Manjaro",cost:150,c:["#1f8f45","#5be08a"]},{slot:"distro",key:"gentoo",name:"Gentoo",cost:200,c:["#54487a","#b4a7e6"]},
+ {slot:"distro",key:"nixos",name:"NixOS",cost:200,c:["#3b64a8","#8fb8ee"]},{slot:"distro",key:"kali",name:"Kali",cost:200,c:["#1f55c4","#7aa2ff"]}
 ].map(x=>({...x,id:x.slot+"_"+x.key}));

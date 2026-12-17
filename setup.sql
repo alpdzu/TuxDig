@@ -335,11 +335,25 @@ insert into ach_values(id, pts) values
   ('own15', 40),
   ('hats', 75),
   ('dress', 20),
+  ('hopper', 40),
   ('spend', 40),
   ('look', 10),
   ('theme', 10),
   ('top', 75),
   ('slash', 40),
+  ('sudorm', 75),
+  ('vimq', 20),
+  ('arch', 20),
+  ('konami', 40),
+  ('sl', 20),
+  ('fetch', 20),
+  ('fork', 75),
+  ('sandwich', 20),
+  ('exit', 10),
+  ('honk', 20),
+  ('sex', 20),
+  ('rude', 10),
+  ('reboot', 40),
   ('trophy', 40)
 on conflict (id) do update set pts = excluded.pts;
 insert into shop_items(id, cost) values
@@ -401,7 +415,17 @@ insert into shop_items(id, cost) values
   ('look_lagoon', 125),
   ('look_slate', 125),
   ('look_gold', 200),
-  ('look_terminal', 200)
+  ('look_terminal', 200),
+  ('distro_ubuntu', 150),
+  ('distro_debian', 150),
+  ('distro_arch', 150),
+  ('distro_fedora', 150),
+  ('distro_mint', 150),
+  ('distro_suse', 150),
+  ('distro_manjaro', 150),
+  ('distro_gentoo', 200),
+  ('distro_nixos', 200),
+  ('distro_kali', 200)
 on conflict (id) do update set cost = excluded.cost;
 -- END GENERATED
 

@@ -136,6 +136,20 @@ input:focus-visible{outline:none}
 .achbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
 .achbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .6s}
 .achsec{grid-column:1/-1;margin:14px 0 0;font:700 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.togs{display:flex;flex-direction:column;gap:8px}
+.tog{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 12px;font-size:14px}
+.tog input{width:18px;height:18px;flex:none}
+.vol{display:flex;gap:12px;align-items:center;font:600 14px var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 12px}
+.vol input{flex:1;min-width:0}.vol output{min-width:3.5ch;text-align:right}
+#swarm,#sandw{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
+#swarm img{position:absolute;width:56px;height:56px;animation:spawn .3s both;transition:opacity .6s}
+@keyframes spawn{from{transform:scale(0)}to{transform:scale(1)}}
+#sandw{display:grid;place-items:center}#sandw svg{width:min(70vw,280px);animation:tierpop .4s both}
+#slr{position:fixed;top:30%;left:0;z-index:60;pointer-events:none;white-space:pre;font:700 14px/1.15 var(--mono);color:var(--fg);animation:choo 4.8s linear both}
+@keyframes choo{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
+#egg.fetch{background:rgba(8,10,14,.97);display:grid;place-items:center;cursor:pointer;padding:16px}
+#egg.fetch pre{margin:0;background:none;border:0;padding:0;color:#dfe6f2;font:12px/1.35 var(--mono);white-space:pre;max-width:100%;overflow:hidden}
+#egg.fetch b{color:#5ec2ff}
 #egg{position:fixed;inset:0;z-index:100;background:#000;cursor:none}
 #egg.panic{color:#d6d6d6;font:12px/1.4 var(--mono);padding:16px;white-space:pre-wrap;overflow:hidden;cursor:default}
 #rain{position:fixed;inset:0;z-index:40;width:100%;height:100%;pointer-events:none;background:rgba(0,40,10,.35)}
@@ -254,7 +268,7 @@ body.hard .modes button[aria-pressed="true"]{background:var(--bad);border-color:
   <p class="pair"><button id="achbtn" type="button"></button><button id="shopbtn" type="button">Shop</button></p>
   <div id="stats" hidden><h3>Your stats</h3><div class="tiles" id="tiles"></div></div>
   <p class="small">You get one go at each day. A wrong answer costs nothing but time, so keep trying until the clock runs out. Rarity is our estimate. Once enough people have played, the game also shows how many players found each answer.</p>
-  <p class="small"><button class="link" id="helplink" type="button" hidden>Suggest an answer</button> <button class="link" id="fblink" type="button" hidden>Send feedback</button> <a class="link" href="/updates/">What's new</a></p>
+  <p class="small"><button class="link" id="setlink" type="button">Sound settings</button> <button class="link" id="helplink" type="button" hidden>Suggest an answer</button> <button class="link" id="fblink" type="button" hidden>Send feedback</button> <a class="link" href="/updates/">What's new</a></p>
   <div class="themes small" role="group" aria-label="Theme"><span>Theme</span><button type="button" data-pick="classic" aria-pressed="true">Classic</button><button type="button" data-pick="light" aria-pressed="false">Light</button><button type="button" data-pick="dark" aria-pressed="false">Dark</button></div>
 </section>
 
@@ -294,6 +308,14 @@ body.hard .modes button[aria-pressed="true"]{background:var(--bad);border-color:
   <p class="small" id="nextday"></p>
 </section>
 
+<section id="set" hidden>
+  <div class="achhead"><h2>Sound</h2></div>
+  <p class="small">All sounds are made in your browser. Nothing is downloaded. The Sound button in the top bar still mutes everything.</p>
+  <label class="vol" for="vol">Volume <input id="vol" type="range" min="0" max="100" step="5"><output id="volv" for="vol"></output></label>
+  <div class="togs" id="togs"></div>
+  <p style="text-align:center"><button id="sndtest" type="button">Play a sample</button> <button id="setback" type="button">Back to menu</button></p>
+</section>
+
 <section id="ach" hidden>
   <div class="achhead"><h2>Achievements</h2><span id="achcount"></span></div>
   <div class="achbar"><i id="achfill"></i></div>
@@ -316,6 +338,9 @@ body.hard .modes button[aria-pressed="true"]{background:var(--bad);border-color:
 </section>
 <div id="toasts"></div>
 <div id="egg" hidden aria-hidden="true"></div>
+<div id="swarm" hidden aria-hidden="true"></div>
+<div id="sandw" hidden aria-hidden="true"></div>
+<pre id="slr" hidden aria-hidden="true"></pre>
 <canvas id="rain" hidden aria-hidden="true"></canvas>
 <section id="fb" hidden>
   <div id="fbform">
@@ -361,16 +386,16 @@ body.hard .modes button[aria-pressed="true"]{background:var(--bad);border-color:
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
 </main>
 <div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p>Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
-<script src="config.js?v=5.6"></script>
-<script src="data.js?v=5.6"></script>
-<script src="days.js?v=5.6"></script>
-<script src="sfx.js?v=5.6"></script>
-<script src="dig.js?v=5.6"></script>
-<script src="api.js?v=5.6"></script>
-<script src="achievements.js?v=5.6"></script>
-<script src="shopdata.js?v=5.6"></script>
-<script src="shop.js?v=5.6"></script>
-<script src="game.js?v=5.6"></script>
+<script src="config.js?v=5.7"></script>
+<script src="data.js?v=5.7"></script>
+<script src="days.js?v=5.7"></script>
+<script src="sfx.js?v=5.7"></script>
+<script src="dig.js?v=5.7"></script>
+<script src="api.js?v=5.7"></script>
+<script src="achievements.js?v=5.7"></script>
+<script src="shopdata.js?v=5.7"></script>
+<script src="shop.js?v=5.7"></script>
+<script src="game.js?v=5.7"></script>
 
 </body>
 </html>

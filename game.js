@@ -42,7 +42,7 @@ const mem={};
 const fixPts=v=>{if(v&&v.results)v.results.forEach(r=>{r.pts=r.hit?PTS[r.hit.tier]:0});return v}; // points always follow the tier, so saves from the short-lived v5.0 (which counted 100 to 1,000) read correctly
 const store={get(d,h=HARD){const k=(h?"h":"")+d;try{return fixPts(JSON.parse(localStorage.getItem(skFor(h)+d)))||fixPts(mem[k])||null}catch{return fixPts(mem[k])||null}},set(d,v,h=HARD){const k=(h?"h":"")+d;mem[k]=v;try{localStorage.setItem(skFor(h)+d,JSON.stringify(v))}catch{}}};
 let run,day,i,results,deadline,timer,label,doneAt,shownDay=-1;
-function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop"].forEach(s=>$(s).hidden=s!==id)}
+function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop","set"].forEach(s=>$(s).hidden=s!==id)}
 const total=r=>r.reduce((s,x)=>s+x.pts,0);
 const rankOf=s=>s>=500?"Kernel maintainer":s>=350?"Compiles for fun":s>=220?"Daily driver":s>=100?"Dual booter":"Live USB tourist";
 function dayLabel(d){const s=store.get(d);return s&&s.results.length===N?`${total(s.results)} m`:s?"resume":"play"}
@@ -232,6 +232,7 @@ function typeInto(text){return new Promise(res=>{const m=$("msg");m.style.color=
 async function holdClock(fn){
   const left=Math.max(0,deadline-Date.now()),ctl=busy=new AbortController();clearInterval(timer);lock(true);
   try{await fn()}finally{if(!ctl.signal.aborted){busy=null;lock(false);deadline=Date.now()+left;save();clearInterval(timer);timer=setInterval(tick,100);tick();$("a").focus()}}}
+const RUDE=new Set("shpx shpxre shpxvat shpxrq zbgureshpxre fuvg fuvggl ohyyfuvg ovgpu phag qvpx pbpx chffl nffubyr nefrubyr onfgneq phz jnaxre gjng fyhg juber cvff cevpx qnza tbqqnza snttbg snt avttn avttre ergneq genaal qlxr puvax fcvp xvxr cnxv".replace(/[a-z]/g,c=>String.fromCharCode((c.charCodeAt(0)-97+13)%26+97)).split(" ")); // swear words, kept in ROT13 so the source is not full of them
 function eggFor(v){
   const s=v.toLowerCase().replace(/\s+/g," ").trim();
   if(/^sudo rm -(rf|fr)( --no-preserve-root)? \/\*?( --no-preserve-root)?$/.test(s))return["sudorm"];
@@ -241,6 +242,16 @@ function eggFor(v){
   if(q)return["vimq",q[2]?"Fine. You may go. The prompt stays right here.":/^(wq|wqa|x|xa)$/.test(q[1])?"E212: Can't open file for writing":"E37: No write since last change (add ! to override)"];
   if(/^(i )?use arch,? (btw|by the way)[.!]*$/.test(s))return["arch"];
   if(/^kernel panic[.!]*$/.test(s))return["kpanic"];
+  {const tk=s.replace(/@/g,"a").replace(/\$/g,"s").replace(/0/g,"o").split(/[^a-z]+/).filter(Boolean);
+    if(tk.includes("sex"))return["sex"];
+    if(tk.some(w=>RUDE.has(w)))return["rude"]}
+  if(/^sl( -[a-z]+)*$/.test(s))return["sl"];
+  if(/^(neo|fast)fetch$/.test(s))return["fetch"];
+  if(s.replace(/ /g,"")===":(){:|:&};:")return["fork"];
+  if(/^sudo make me a sandwich[.!]*$/.test(s))return["sandwich"];
+  if(/^make me a sandwich[.!]*$/.test(s))return["say","What? Make it yourself."];
+  if(s==="exit")return["exit"];
+  if(s==="logout")return["say","bash: logout: not login shell: use `exit`"];
   return null}
 const PANIC=`Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)
 CPU: 0 PID: 1 Comm: swapper/0 Not tainted 6.12.0-tuxdig #1
@@ -263,12 +274,45 @@ function runEgg(e){
   if(k==="vimq")return holdClock(()=>typeInto(msg)).then(()=>Ach.grant("vimq"));
   if(k==="arch")return holdClock(()=>typeInto("error: failed to prepare transaction (could not satisfy dependencies: modesty)")).then(()=>Ach.grant("arch"));
   if(k==="sudorm")return holdClock(async()=>{$("a").blur();const o=$("egg");o.className="";o.textContent="";o.hidden=false;await sleep(rnd(3000,5000));o.hidden=true}).then(()=>Ach.grant("sudorm"));
+  if(k==="sex")return holdClock(()=>typeInto("You're using Linux. You'll never have sex.")).then(()=>Ach.grant("sex"));
+  if(k==="rude")return holdClock(()=>typeInto("How rude.")).then(()=>Ach.grant("rude"));
+  if(k==="exit")return holdClock(()=>typeInto("There is no escape from the daily game.")).then(()=>Ach.grant("exit"));
+  if(k==="sl")return holdClock(async()=>{$("a").blur();const t=$("slr");t.textContent=SL;t.hidden=false;t.style.animation="none";void t.offsetWidth;t.style.animation="";Sfx.choo();await sleep(4900);t.hidden=true}).then(()=>Ach.grant("sl"));
+  if(k==="fetch")return holdClock(()=>new Promise(res=>{$("a").blur();const o=$("egg");o.className="fetch";o.textContent="";o.append(fetchCard());o.hidden=false;
+    let done=false;const end=()=>{if(done)return;done=true;o.hidden=true;o.className="";removeEventListener("keydown",end,true);o.removeEventListener("click",end);res()};
+    setTimeout(()=>{addEventListener("keydown",end,true);o.addEventListener("click",end)},400);setTimeout(end,15000)})).then(()=>Ach.grant("fetch"));
+  if(k==="sandwich")return holdClock(async()=>{await typeInto("Okay.");const w=$("sandw");w.innerHTML=SANDWICH;w.hidden=false;try{Sfx.ach(2)}catch{}await sleep(2600);w.hidden=true;w.textContent=""}).then(()=>Ach.grant("sandwich"));
+  if(k==="fork")return holdClock(async()=>{
+    $("a").blur();const c=document.createElement("canvas");c.width=c.height=112;Dig.preview(c.getContext("2d"),112,112,Shop.outfit(),0);const url=c.toDataURL();
+    const w=$("swarm");w.textContent="";w.hidden=false;let n=1;
+    const add=()=>{const im=new Image();im.src=url;im.alt="";im.style.left=rnd(0,innerWidth-56)+"px";im.style.top=rnd(0,innerHeight-56)+"px";w.append(im)};
+    add();for(let r=0;r<8;r++){await sleep(380);const m=Math.min(n,160-n);for(let q=0;q<m;q++)add();n+=m;try{Sfx.blip()}catch{}}
+    await typeInto("bash: fork: retry: Resource temporarily unavailable");await sleep(1200);
+    w.querySelectorAll("img").forEach(im=>{im.style.opacity="0"});await sleep(700);w.hidden=true;w.textContent=""}).then(()=>Ach.grant("fork"));
   if(k==="kpanic")return holdClock(async()=>{
     $("a").blur();deadline+=9000;save();try{localStorage.setItem(EGG_KEY,"1")}catch{} // if the page is reloaded now, the achievement still counts
     const o=$("egg");o.className="panic";o.textContent="";o.hidden=false;
     for(const l of PANIC){o.textContent+=l+"\n";await sleep(50+Math.random()*90)}
     await sleep(rnd(3000,5000));o.textContent+="\nRebooting...\n";await sleep(900);o.hidden=true;try{localStorage.removeItem(EGG_KEY)}catch{}
   }).then(()=>Ach.grant("reboot"))}
+const SL=[
+"          (  )   (   )  )",
+"       ) (   )  (  (   (",
+"       ( )  (    ) )  )",
+"      ____        ________________    ____________   ____________",
+"     |  o |__|~~|  T U X D I G  | | |  [] [] [] | | |  [] [] [] |",
+"     |____|__|__|_______________|_|_|____________|_|_|____________|",
+"  ~~~~(o)(o)(o)(o)======(o)(o)=======(o)(o)=======(o)(o)======(o)(o)"].join("\n");
+const SANDWICH=`<svg viewBox="0 0 200 150" role="img" aria-label="A sandwich"><path d="M20 56q0-34 80-34t80 34z" fill="#d79a4e"/><path d="M26 62h148l-8 12q-12 8-24 0t-24 0t-24 0t-24 0t-24 0t-20 0z" fill="#58b03a"/><rect x="22" y="74" width="156" height="10" rx="3" fill="#e0443a"/><path d="M20 84h160l-30 22q-50 6-100 0z" fill="#f4c430"/><rect x="24" y="100" width="152" height="12" rx="3" fill="#8a4a2a"/><path d="M22 114h156q0 22-78 22t-78-22z" fill="#d79a4e"/></svg>`;
+function fetchCard(){
+  const S=stats(),done=results.filter(r=>r.hit).length;
+  const rows=[["penguin@tuxdig",""],["-------------",""],["OS","TuxDig "+(CFG.version||"")],["Host","Day "+(day+1)],["Kernel","Prompt "+Math.min(i+1,N)+" of "+N],["Uptime",S.played+(S.played===1?" day":" days")+" played"],["Packages",done+" answers found today"],["Shell",rankOf(total(results))],["Depth",total(results)+" m today"],["Streak",S.cur+(S.cur===1?" day":" days")],["Resolution",innerWidth+"x"+innerHeight],["Theme",document.documentElement.dataset.skin||"system"],["Achievements",Ach.count()+" of "+Ach.total]];
+  const art=["     .--.     ","    |o_o |    ","    |:_/ |    ","   //   \\ \\   ","  (|     | )  ","  /'\\_   _/`\\ ","  \\___)=(___/  "].map(l=>l.padEnd(16));
+  const pre=document.createElement("pre");
+  rows.forEach((r,k)=>{const line=document.createElement("span");line.append(document.createTextNode((art[k]||" ".repeat(16))+"  "));
+    if(r[1]){const b=document.createElement("b");b.textContent=r[0];line.append(b,document.createTextNode(": "+r[1]))}else line.append(document.createTextNode(r[0]));
+    pre.append(line,document.createTextNode("\n"))});
+  return pre}
 function matrix(ms){
   const c=$("rain");c.hidden=false;if(matchMedia("(prefers-reduced-motion: reduce)").matches){setTimeout(()=>{c.hidden=true},ms);return}
   const x=c.getContext("2d"),dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight,fs=16;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
@@ -284,6 +328,11 @@ document.addEventListener("keydown",e=>{
   if(kpos<KONAMI.length)return;kpos=0;
   setTimeout(()=>{const a=$("a");if(a&&a.value.toLowerCase().endsWith("ba"))a.value=a.value.slice(0,-2)},0); // the B and A land in the box after this handler
   matrix(5500);Dig.dance(5500);setTimeout(()=>Ach.grant("konami"),1200)});
+{let n=0,last=0;const scene=$("scene"),sc=scene.querySelector("canvas");document.addEventListener("click",e=>{ // poke the penguin ten times
+  if(scene.hidden||!document.body.classList.contains("playing")||!$("egg").hidden||e.target.closest("button,input,a,label,textarea"))return;const r=sc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,b=Dig.penguinBox();
+  if(Math.abs(x-b.x)>26*b.z||y>b.y+4*b.z||y<b.y-64*b.z){n=0;return}
+  const now=Date.now();n=now-last>2500?1:n+1;last=now;Sfx.honk();
+  if(n>=10){n=0;Dig.dance(1800);Ach.grant("honk")}})}
 $("f").onsubmit=e=>{e.preventDefault();if(busy)return;if(Date.now()>=deadline)return finish(null);
   const v=$("a").value.trim().slice(0,60);if(!v)return;$("dym").hidden=true;say("");
   const egg=eggFor(v);if(egg)return runEgg(egg);
@@ -349,6 +398,11 @@ $("a").addEventListener("input",e=>Sfx.key(e.inputType==="deleteContentBackward"
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!=="snd"&&!b.disabled)Sfx.click()});
 function sndLabel(){const m=Sfx.muted();$("snd").textContent=m?"Sound off":"Sound on";$("snd").setAttribute("aria-pressed",String(!m))}
 $("snd").onclick=()=>{Sfx.toggle();sndLabel()};sndLabel();
+{const TG=[["amb","Ambient wind and rumble"],["fx","Digging, landing and result sounds"],["ui","Clicks, typing and the timer ticks"],["ach","Achievement chimes"]],o=Sfx.opts(),vol=$("vol"),volv=$("volv");
+  vol.value=Math.round(o.vol*100);volv.textContent=vol.value+"%";
+  vol.oninput=()=>{Sfx.set("vol",vol.value/100);volv.textContent=vol.value+"%"};
+  $("togs").replaceChildren(...TG.map(([k,t])=>{const l=document.createElement("label"),c=document.createElement("input");l.className="tog";c.type="checkbox";c.checked=o[k]!==false;c.onchange=()=>Sfx.set(k,c.checked);l.append(c,document.createTextNode(t));return l}));
+  $("setlink").onclick=()=>show("set");$("setback").onclick=()=>home();$("sndtest").onclick=()=>{Sfx.result(3);Sfx.ach(2)}}
 
 // Suggest an answer: ask a few questions from days that are not coming up soon, and save new answers.
 let hq=[],hi=0,hSent=0,hKnown=0;
