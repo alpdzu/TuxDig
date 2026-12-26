@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page not found · TuxDig</title>
+<script>try{var t=localStorage.getItem("tuxdig.theme");if(t==="light"||t==="dark")document.documentElement.dataset.skin=t}catch(e){}</script>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#eef1f6;--fg:#17213a;--dim:#58627a;--line:#c9d0de;--accent:#2746c7;--onaccent:#fff;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#101729;--fg:#e8ecf7;--dim:#9aa5c0;--line:#2e3a5c;--accent:#8ea6ff;--onaccent:#0d1326;color-scheme:dark}}
+:root[data-skin="light"]{--bg:#f7f7f5;--fg:#141414;--dim:#5a5a5a;--line:#d8d8d4;--accent:#2746c7;--onaccent:#fff;color-scheme:light}
+:root[data-skin="dark"]{--bg:#0c0c0e;--fg:#ececf0;--dim:#9a9aa5;--line:#2c2c33;--accent:#8ea6ff;--onaccent:#0d1326;color-scheme:dark}
+body{margin:0;min-height:100vh;display:grid;align-items:center;background:var(--bg);color:var(--fg);font:16px/24px system-ui,sans-serif}
+main{box-sizing:border-box;width:100%;max-width:640px;margin:0 auto;padding:32px 16px}
+img{display:block;width:96px;height:96px;border-radius:20px}
+h1{font:500 28px/36px var(--mono);margin:24px 0 8px}
+p{margin:0;color:var(--dim)}
+code{font:400 14px/20px var(--mono);overflow-wrap:anywhere}
+a{display:inline-block;margin-top:24px;padding:11px 24px;border-radius:8px;background:var(--accent);color:var(--onaccent);font:500 16px/24px var(--mono);text-decoration:none}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<img src="/icon.svg" alt="">
+<h1>He dug in the wrong place</h1>
+<p><code id="p">No such file or directory</code></p>
+<a href="/">Back to the game</a>
+</main>
+<script>document.getElementById("p").textContent="cd: "+decodeURI(location.pathname).slice(0,80)+": No such file or directory"</script>
+</body>
+</html>

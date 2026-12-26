@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>TuxDig</title>
+<title>TuxDig, a daily Linux trivia game</title>
+<link rel="canonical" href="https://tuxdig.com/">
 <meta name="theme-color" content="#101729">
 <script>try{var t=localStorage.getItem("tuxdig.theme");if(t==="light"||t==="dark")document.documentElement.dataset.skin=t}catch(e){}</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -24,7 +25,9 @@
 <meta name="twitter:description" content="Seven new Linux questions a day. The rarer your answer, the deeper the penguin digs.">
 <meta name="twitter:image" content="https://tuxdig.com/og.png">
 <meta name="description" content="TuxDig is a daily Linux trivia game. Seven questions a day, and the rarer your answer, the deeper the penguin digs.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"TuxDig","url":"https://tuxdig.com/","description":"A daily Linux trivia game. Seven questions a day, and the rarer your answer, the deeper the penguin digs.","applicationCategory":"GameApplication","operatingSystem":"Any","image":"https://tuxdig.com/og.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <style>
 body{margin:0}
 /* Layout: on the menu, a text column beside the dig scene (a strip above the text on phones). Everything else is one 640px column.
@@ -48,6 +51,7 @@ h2{font:500 20px/1.4 var(--mono);margin:0;text-wrap:balance}
 h3{font:500 14px/20px var(--mono);margin:0 0 8px;color:var(--dim)}
 p{margin:0}
 section{display:flex;flex-direction:column;gap:16px}
+section>h3{margin:8px 0 -8px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 button{font:500 14px/20px var(--mono);padding:9px 16px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:var(--r);cursor:pointer;transition:transform .14s var(--ease),background-color .14s var(--ease),border-color .14s var(--ease),color .14s var(--ease)}
 button:not(:disabled):hover{border-color:var(--dim)}
@@ -182,6 +186,9 @@ input:focus-visible{outline:none}
 .qbar{grid-column:2/4;height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:8px}
 .qbar i{display:block;height:100%;background:var(--rc,var(--line))}
 .qmore{padding:0 0 12px calc(40px + 2ch);font-size:14px;line-height:20px;color:var(--dim)}
+.tried{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
+.tried li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font:400 14px/20px var(--mono);overflow-wrap:anywhere}
+.tried button{padding:5px 12px}
 #hl{display:flex;flex-direction:column;gap:4px}
 #lines p{margin:4px 0}
 #end>div>h3+.score{margin-bottom:8px}
@@ -296,6 +303,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 </style>
 </head>
 <body class="home">
+<noscript><p style="padding:16px">TuxDig is a game that runs in your browser, so it needs JavaScript.</p></noscript>
 <main>
 <header><a id="ver" href="/updates/" title="What's new"></a><div class="right"><button id="back" class="icon" type="button">&larr; Menu</button><span id="hud"></span><button id="snd" class="icon" aria-pressed="true">Sound on</button></div></header>
 
@@ -359,8 +367,10 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
   <div id="hl" class="small"></div>
   <div class="rows" id="rows"></div>
   <p class="small">Copy result is spoiler-free and safe to post. Copy with answers lists what you found.</p>
+  <div id="tried" hidden><h3>Not on our list</h3><p class="small">Sure one of these is right? Send it in and we will check it.</p><ul class="tried" id="triedlist"></ul></div>
   <pre id="share"></pre>
-  <div class="row"><button class="main" id="copy">Copy result</button><button id="copyfull" type="button">Copy with answers</button><button id="saveimg" type="button">Save image</button><button id="shareimg" type="button" hidden>Share image</button><button id="shareb" type="button" hidden>Share</button><button id="again">Back to start</button></div>
+  <div class="row"><button class="main" id="copy">Copy result</button><button id="copyfull" type="button">Copy with answers</button><button id="saveimg" type="button">Save image</button><button id="shareimg" type="button" hidden>Share image</button><button id="shareb" type="button" hidden>Share</button></div>
+  <div class="row"><button id="playnext" type="button" hidden></button><button id="again">Back to menu</button></div>
   <p class="small" id="nextday"></p>
 </section>
 
@@ -427,7 +437,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 <section id="fb" hidden>
   <div id="fbform">
     <h2>Send feedback</h2>
-    <p>Ideas, bugs, things you did not like, anything. We read everything. We only save your message and the type you pick, nothing else about you. We cannot reply, so do not include contact details.</p>
+    <p>Ideas, bugs, things you did not like, anything. We read everything. We save your message, the type you pick and the random ID your browser plays under, nothing else about you. We cannot reply, so do not include contact details.</p>
     <label class="small" for="fbkind">Type</label>
     <select id="fbkind"><option value="suggestion">Suggestion</option><option value="bug">Bug</option><option value="criticism">Criticism</option><option value="praise">Something you liked</option><option value="other">Other</option></select>
     <label class="small" for="fbmsg">Your message</label>
@@ -446,7 +456,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
   <div id="helpintro">
     <h2>Help us with the answers</h2>
     <p>TuxDig is a small project that is only just getting started, and the answer lists are written by hand, so some real answers are missing. We would appreciate it if you took 2 to 3 minutes to help us with them.</p>
-    <p>We will show you a few questions from the game. Type any answers you can think of, one per line. The good ones get added to the game. We only save the question and your answer, nothing else about you.</p>
+    <p>We will show you a few questions from the game. Type any answers you can think of, one per line. The good ones get added to the game. We save the question, your answer and the random ID your browser plays under, nothing else about you.</p>
     <div class="row"><button class="main" id="hstart" type="button">Let's go</button><button id="hback" type="button">Back</button></div>
   </div>
   <div id="helpq" hidden>
@@ -468,16 +478,16 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
 </main>
 <div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p>Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
-<script src="config.js?v=5.9"></script>
-<script src="data.js?v=5.9"></script>
-<script src="days.js?v=5.9"></script>
-<script src="sfx.js?v=5.9"></script>
-<script src="dig.js?v=5.9"></script>
-<script src="api.js?v=5.9"></script>
-<script src="achievements.js?v=5.9"></script>
-<script src="shopdata.js?v=5.9"></script>
-<script src="shop.js?v=5.9"></script>
-<script src="game.js?v=5.9"></script>
+<script src="config.js?v=6.0"></script>
+<script src="data.js?v=6.0"></script>
+<script src="days.js?v=6.0"></script>
+<script src="sfx.js?v=6.0"></script>
+<script src="dig.js?v=6.0"></script>
+<script src="api.js?v=6.0"></script>
+<script src="achievements.js?v=6.0"></script>
+<script src="shopdata.js?v=6.0"></script>
+<script src="shop.js?v=6.0"></script>
+<script src="game.js?v=6.0"></script>
 
 </body>
 </html>

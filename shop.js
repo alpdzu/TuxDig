@@ -38,7 +38,7 @@ async function sync(){
   for(const id of r.owned||[])if(!st.owned.includes(id))st.owned.push(id);
   if(Ach.merge(r.claimed||[]))try{home()}catch{}
   save();updateBadge();if(!$("shop").hidden)render()}
-const later=()=>{clearTimeout(timer);timer=setTimeout(sync,900)};
+const later=()=>{updateBadge();clearTimeout(timer);timer=setTimeout(sync,900)};
 Ach.onunlock(later);
 function updateBadge(){const b=$("shopbtn");if(b)b.textContent=`Shop \u00b7 ${points()} pts`}
 // ---- buying and wearing ----

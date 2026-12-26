@@ -3,7 +3,7 @@ let SECS=25;const N=7,$=id=>document.getElementById(id);
 const calm=()=>{const c=document.documentElement.dataset.calm;return c==="1"?true:c==="0"?false:matchMedia("(prefers-reduced-motion: reduce)").matches};
 try{const m=localStorage.getItem("tuxdig.motion");if(m==="reduce")document.documentElement.dataset.calm="1";else if(m==="full")document.documentElement.dataset.calm="0"}catch{}
 function countUp(el,to,fmt,ms=600){if(calm()||!to){el.textContent=fmt(to);return}const s=performance.now();(function f(n){const k=Math.min(1,(n-s)/ms);el.textContent=fmt(Math.round(to*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f)})(s)}
-let misses=0;
+let misses=0,tried=[]; // tried: answers turned down on this prompt
 function nope(){Dig.no();if(++misses===5)Ach.grant("notfound");const f=$("f");f.classList.remove("nope");void f.offsetWidth;f.classList.add("nope");Sfx.nope()}
 const plain=s=>s.toLowerCase().replace(/[^a-z0-9+#\[]/g,"");
 const WORD={control:"ctrl",ctl:"ctrl",command:"ctrl",cmd:"ctrl",windows:"super",win:"super",meta:"super",escape:"esc",delete:"del",return:"enter",leftarrow:"left",rightarrow:"right",printscreen:"prtsc"};
@@ -113,14 +113,16 @@ function openRanked(){
     body.replaceChildren(...out)})}
 const RANKED=!!window.TUXRANKED;$("rankrow").hidden=!RANKED;$("rankbtn").onclick=openRanked;$("rkback").onclick=()=>home();
 function renderNote(){
+  $("note").textContent=noteText()}
+function noteText(){
   const t=today(),last=DAYS.length-1;
-  if(t>=last&&!UNLOCK_ALL){$("note").textContent=t>last?"That is every question so far. New days are coming soon, and older days are still here.":"This is the newest day. More are coming soon.";return}
+  if(t>=last&&!UNLOCK_ALL)return t>last?"That is every question so far. New days are coming soon, and older days are still here.":"This is the newest day. More are coming soon.";
   const at=FIRST+(t+1)*864e5,ms=Math.max(0,at-nowMs()),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);
   const clock=new Date(at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-  $("note").textContent=`Day ${t+2} unlocks in ${h?h+"h ":""}${m}m, at ${clock} your time. It is the same moment for everyone.`}
+  return `Day ${t+2} unlocks in ${h?h+" h ":""}${m} min, at ${clock} your time.`}
 function home(){clearInterval(timer);show("home");$("logbox").hidden=true;$("hud").textContent="";
   const now=playable(),s=store.get(now),done=s&&s.results.length===N,b=$("today");shownDay=now;Dig.menu(s?s.results:[]);
-  b.textContent=done?`Day ${now+1} · ${total(s.results)} m`:s?`Resume Day ${now+1}`:`Play Day ${now+1}`;
+  b.textContent=done?`See Day ${now+1} · ${total(s.results)} m`:s?`Resume Day ${now+1}`:`Play Day ${now+1}`;
   b.className="main big"+(done?" done":"");b.onclick=()=>start(now);
   $("olderbtn").hidden=now===0;$("older").hidden=true;$("olderbtn").setAttribute("aria-expanded","false");$("olderbtn").textContent="Play older days";
   $("older").replaceChildren(...[...Array(now).keys()].reverse().map(d=>{const o=document.createElement("button");o.textContent=`Day ${d+1} · ${dayLabel(d)}`;o.onclick=()=>start(d);return o}));
@@ -149,7 +151,7 @@ function logLine(k,{hit,pts}){
   li.append(a,b);$("log").append(li);$("logbox").hidden=false}
 function ask(){
   show("play");Dig.show(results);const p=run[i];$("hud").textContent=label;$("num").textContent=`Prompt ${i+1} of ${N}`;$("q").textContent=p.q;$("hint").textContent=p.hint;
-  misses=0;lastUrg=0;$("a").value="";quiet();$("a").focus();if(!deadline)deadline=Date.now()+SECS*1000;save();clearInterval(timer);timer=setInterval(tick,100);tick()}
+  misses=0;tried=[];lastUrg=0;$("a").value="";quiet();$("a").focus();if(!deadline)deadline=Date.now()+SECS*1000;save();clearInterval(timer);timer=setInterval(tick,100);tick()}
 let lastSec=-1,lastUrg=0;
 const urgOf=left=>{const f=left/(SECS*1000);return f<=.12?3:f<=.28?2:f<=.6?1:0}; // foot tapping, sweating, panic
 function tick(){
@@ -158,7 +160,7 @@ function tick(){
   {const u=urgOf(left);if(u!==lastUrg&&!busy){lastUrg=u;Dig.urge(u)}}
   if(sec!==lastSec){lastSec=sec;if(sec<=5&&sec>0&&!busy)Sfx.tick(sec)}if(!left)finish(null)}
 function finish(hit){
-  clearInterval(timer);quiet();const left=Math.max(0,deadline-Date.now()),p=run[i],pts=hit?PTS[hit.tier]:0;results.push(hit?{hit,pts,s:Math.round((SECS*1000-left)/100)/10}:{hit,pts});deadline=0;if(results.length===N&&doneAt===undefined)doneAt=today();save();
+  clearInterval(timer);quiet();const left=Math.max(0,deadline-Date.now()),p=run[i],pts=hit?PTS[hit.tier]:0;results.push(hit?{hit,pts,s:Math.round((SECS*1000-left)/100)/10}:{hit,pts});if(tried.length)results[results.length-1].tried=tried;deadline=0;if(results.length===N&&doneAt===undefined)doneAt=today();save();
   const qi=results.length-1,dd=day,urgNow=hit?urgOf(left):0;Dig.urge(0);lastUrg=0;$("found").textContent="";
   const seen=Api.recordPlay(dd,qi,modeName(),hit?hit.name:null,hit?hit.tier:-1).then(()=>Api.share(dd,qi,hit?hit.name:""));
   if(urgNow>=1)Ach.grant("tap");if(urgNow>=2)Ach.grant("sweat");if(urgNow>=3)Ach.grant("calm");
@@ -212,12 +214,28 @@ function renderRows(){
     more.append(q);
     btn.onclick=()=>{const open=more.hidden;more.hidden=!open;btn.setAttribute("aria-expanded",String(open))};
     row.append(btn,more);return row}))}
+// After a day: the newest day still open to play, so there is somewhere to go next.
+function renderNext(d){
+  let n=-1;for(let k=playable();k>=0;k--){const s=store.get(k);if(k!==d&&!(s&&s.results.length===N)){n=k;break}}
+  const b=$("playnext");b.hidden=n<0;if(n>=0){b.textContent=`Play Day ${n+1}`;b.onclick=()=>start(n)}}
+// Answers the game turned down, each with a button that sends it in for review.
+function renderTried(d){
+  const list=results.flatMap((r,k)=>(r.tried||[]).map(a=>({a,k,r})));$("tried").hidden=!Api.on||!list.length;
+  $("triedlist").replaceChildren(...list.map(({a,k,r})=>{
+    const li=document.createElement("li"),n=document.createElement("span"),q=document.createElement("span"),b=document.createElement("button");
+    n.textContent=a;q.className="small";q.textContent="Prompt "+(k+1);b.type="button";
+    const done=()=>{b.textContent="Sent";b.disabled=true};b.textContent="Suggest it";if((r.sent||[]).includes(a))done();
+    b.setAttribute("aria-label",`Suggest ${a} for prompt ${k+1}`);
+    b.onclick=async()=>{b.disabled=true;b.textContent="Sending…";
+      if(await Api.suggest(d,DAYS[d][k].q,a)){done();(r.sent=r.sent||[]).push(a);if(!TEST)store.set(d,{results,deadline:0,doneAt});Ach.grant("pr")}
+      else{b.disabled=false;b.textContent="Try again"}};
+    li.append(n,q,b);return li}))}
 function end(){
   const sum=total(results),d=day;show("end");Dig.overview(results);$("hud").textContent=label;lb={day:null,all:null};
   countUp($("total"),sum,v=>v+" m",1400);Sfx.fanfare(sum);
   $("rank").textContent="Rank: "+rankOf(sum);
   renderEnd();renderRows();$("logbox").hidden=true;$("copy").textContent="Copy result";$("copyfull").textContent="Copy with answers";$("shareb").hidden=!navigator.share;$("shareimg").hidden=!(navigator.share&&navigator.canShare);
-  const t=today(),last=DAYS.length-1;$("nextday").textContent=t>=last&&!UNLOCK_ALL?"New days are coming soon.":`Day ${t+2} unlocks at midnight UTC.`;
+  $("nextday").textContent=noteText();renderNext(d);renderTried(d);
   if(Api.on)Api.submitScore(d,sum,modeName()).then(()=>Promise.all([Api.dayRank(d,sum,modeName()),Api.overallRank(modeName())])).then(([a,b])=>{if(day!==d||$("end").hidden)return;lb={day:a,all:b};renderEnd();if(a&&a.total>=10&&pct(a)<=10)Ach.grant("top")})}
 let busy=null; // AbortController while Claude is checking
 const askClaude=window.claude?.use?window.claude.use("sample").catch(()=>null):Promise.resolve(null);
@@ -249,7 +267,7 @@ function offer(hit,onNo){
 async function judge(v){
   const p=run[i],sample=aiOff?null:await askClaude;
   const miss=why=>{say(why);nope();$("a").focus();$("a").select()};
-  if(!sample)return miss(`"${v}" isn't on the list. Try another.`);
+  if(!sample){if(v.length>1&&tried.length<4&&!tried.some(x=>plain(x)===plain(v)))tried.push(v);return miss(`"${v}" isn't on the list. Try another.`)}
   if(busy||run[i]!==p||!deadline)return;
   const left=Math.max(0,deadline-Date.now()),ctl=busy=new AbortController();
   clearInterval(timer);lock(true);say(`Claude is checking "${v}". The clock is paused.`,"var(--dim)");
@@ -506,3 +524,5 @@ try{if(localStorage.getItem(EGG_KEY)){localStorage.removeItem(EGG_KEY);setTimeou
 try{const sl=document.querySelector("h1>span:not(.beta)");if(sl)sl.addEventListener("click",()=>Ach.grant("slash"))}catch{}
 home();
 syncClock().then(()=>{if(!$("home").hidden)home()});
+// Offline play: the service worker keeps this version of the game. The address carries the version, so a new one replaces it.
+if("serviceWorker" in navigator&&!TEST&&!RANKED&&(location.hostname!=="localhost"||location.search.includes("sw=1")))navigator.serviceWorker.register("/sw.js?v="+(CFG.version||"1")).catch(()=>{});

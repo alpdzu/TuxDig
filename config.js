@@ -3,6 +3,7 @@
 // MAJOR goes up for something big: a new week of questions, a redesign, or a change to how scoring works.
 // 1.0 launch  1.1 menu button and cleanup  1.2 sounds that grow with rarity
 // 2.6 more answers for days 1-7
+// 6.0 a seventh week of questions (days 42 to 48), offline play, suggest a rejected answer from the results
 // 5.9 the penguin on the menu, a depth ruler, and a calmer look everywhere
 // 5.8 streak flame that grows, full stats page, penguin pets, keyboard shortcuts, motion setting
 // 5.7 sound settings, distro skins in the shop, and more secrets
@@ -41,7 +42,7 @@
 // 2.1 What's new page
 // 2.0 second week of questions, play-any-day menu, stats and streaks, share card, icon, leaderboard and suggestions
 window.DEEPROOT={
-  version:"5.9",
+  version:"6.0",
   launch:"2026-12-16", // Day 1 is this date (year-month-day), counted in UTC. A new day starts at midnight UTC for everyone.
   unlockAll:false,     // true opens every day at once, handy for testing
   supabaseUrl:"https://ujphstqupaajgltovpny.supabase.co",      // online database for the leaderboard and answer suggestions (see setup.sql). Leave empty to turn both off.

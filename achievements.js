@@ -120,7 +120,14 @@ function toast(a){
   t.onclick=gone;box.append(t);setTimeout(gone,6500);
   try{Sfx.ach(a.r)}catch{}}
 let queue=[],busy=false,hook=null;
-function pump(){if(busy||!queue.length)return;busy=true;toast(queue.shift());setTimeout(()=>{busy=false;pump()},1400)}
+function summary(n){ // a long queue becomes one line instead of a wall of cards
+  toast({ic:"+"+n,r:3,n:`${n} more achievements`,d:"They are all on the Achievements page."})}
+function pump(){ // never over a question while the clock runs, and only as many as fit
+  if(busy||!queue.length)return;
+  const box=document.getElementById("toasts"),room=innerWidth<880||document.body.classList.contains("playing")?1:3;
+  if(document.body.classList.contains("asking")||(box&&box.childElementCount>=room)){busy=true;setTimeout(()=>{busy=false;pump()},500);return}
+  busy=true;if(queue.length>4){const n=queue.length;queue=[];summary(n)}else toast(queue.shift());
+  setTimeout(()=>{busy=false;pump()},700)}
 function unlock(id){
   const a=BY[id],v=load();if(!a||v[id])return false;
   v[id]=Date.now();put(v);queue.push(a);pump();if(hook)try{hook(id)}catch{}return true}
