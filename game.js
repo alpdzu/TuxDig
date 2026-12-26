@@ -33,7 +33,7 @@ const MK=TEST?"tuxdig.test.mode":"tuxdig.mode";
 let HARD=false;try{HARD=localStorage.getItem(MK)==="hard"}catch{}
 SECS=HARD?15:25;document.body.classList.toggle("hard",HARD);
 const skFor=h=>h?(TEST?"tuxdig.test.hard.day":"tuxdig.hard.day"):SK,modeName=()=>HARD?"hard":"normal";
-const hardTag=()=>HARD?" \u00b7 HARD":"";
+const hardTag=()=>HARD?" \u00b7 Hard":"";
 let skew=0; // server time minus this device's clock, so a changed device clock cannot unlock days
 const nowMs=()=>Date.now()+skew;
 function today(){if(UNLOCK_ALL)return DAYS.length-1;return Math.max(0,Math.floor((nowMs()-FIRST)/864e5))} // every day starts at midnight UTC, for everyone
@@ -43,7 +43,7 @@ const mem={};
 const fixPts=v=>{if(v&&v.results)v.results.forEach(r=>{r.pts=r.hit?PTS[r.hit.tier]:0});return v}; // points always follow the tier, so saves from the short-lived v5.0 (which counted 100 to 1,000) read correctly
 const store={get(d,h=HARD){const k=(h?"h":"")+d;try{return fixPts(JSON.parse(localStorage.getItem(skFor(h)+d)))||fixPts(mem[k])||null}catch{return fixPts(mem[k])||null}},set(d,v,h=HARD){const k=(h?"h":"")+d;mem[k]=v;try{localStorage.setItem(skFor(h)+d,JSON.stringify(v))}catch{}}};
 let run,day,i,results,deadline,timer,label,doneAt,shownDay=-1;
-function show(id){document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop","set","statpg","rankpg"].forEach(s=>$(s).hidden=s!==id)}
+function show(id){document.body.classList.toggle("home",id==="home");if(!["home","play","reveal","end"].includes(id))Dig.hide();document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop","set","statpg","rankpg"].forEach(s=>$(s).hidden=s!==id)}
 const total=r=>r.reduce((s,x)=>s+x.pts,0);
 const rankOf=s=>s>=500?"Kernel maintainer":s>=350?"Compiles for fun":s>=220?"Daily driver":s>=100?"Dual booter":"Live USB tourist";
 function dayLabel(d){const s=store.get(d);return s&&s.results.length===N?`${total(s.results)} m`:s?"resume":"play"}
@@ -65,7 +65,8 @@ function renderStats(){
   const s=stats(),box=$("stats");box.hidden=!s.played&&!s.totalM;if(box.hidden)return;
   const tiles=[["Current streak",s.cur+(s.cur===1?" day":" days")],["Best streak",s.bestRun+(s.bestRun===1?" day":" days")],["Days finished",String(s.played)],["Total depth",s.totalM+" m"],["Best day",s.best?s.best+" m":"none yet"]];
   if(s.rare)tiles.push(["Rarest find",s.rare.name,s.rare.tier]);
-  $("tiles").replaceChildren(...tiles.map(([l,v,t])=>{const d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");d.className="tile";b.textContent=v;sp.textContent=l;if(t!==undefined){d.style.borderColor=`var(--t${t+1})`;b.style.color=`var(--t${t+1})`;d.title=TIER[t]}d.append(b,sp);return d}))}
+  $("tiles").replaceChildren(...tiles.map(([l,v,t])=>{const d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");d.className="tile";b.textContent=v;sp.textContent=l;if(t!==undefined){b.style.color=`var(--t${t+1})`;d.title=TIER[t]}d.append(b,sp);return d}))}
+const FLAME='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>'; // lucide "flame"
 function renderStreak(){
   const s=stats(),b=$("streakb"),now=playable(),st=store.get(now),done=st&&st.results.length===N;
   if(TEST&&window.TUXFAKE_STREAK!=null){s.cur=window.TUXFAKE_STREAK;s.bestRun=Math.max(s.bestRun,s.cur);s.played=Math.max(s.played,1)} // the /test page can show any streak
@@ -73,9 +74,9 @@ function renderStreak(){
   b.hidden=false;const risk=s.cur>0&&now===today()&&!done;
   b.className="streak"+(s.cur>0?" lit":"")+(risk?" risk":"");
   b.dataset.tier=s.cur>=30?4:s.cur>=14?3:s.cur>=7?2:s.cur>=1?1:0; // the flame grows and changes colour with the streak
-  b.style.setProperty("--fs",(1+Math.min(s.cur,30)/30*1.4).toFixed(2)+"em");
-  b.replaceChildren();const f=document.createElement("span"),t=document.createElement("span");f.className="flame";f.textContent="\ud83d\udd25";f.setAttribute("aria-hidden","true");
-  t.textContent=s.cur>0?`${s.cur}-day streak${risk?`. Play Day ${now+1} to keep it going.`:s.cur===s.bestRun&&s.cur>1?". Your best yet.":"."}`:"No streak right now. Finish today's day to start one.";
+  b.style.setProperty("--fs",18+Math.round(Math.min(s.cur,30)/30*14)+"px");
+  b.replaceChildren();const f=document.createElement("span"),t=document.createElement("span");f.className="flame";f.innerHTML=FLAME;f.setAttribute("aria-hidden","true");
+  t.textContent=s.cur>0?`${s.cur}-day streak${risk?`. Play Day ${now+1} to keep it going`:s.cur===s.bestRun&&s.cur>1?". Your best yet":""}`:"No streak right now. Finish today's day to start one.";
   b.append(f,t)}
 function renderStatPage(){
   const sn=snapFor(HARD),s=sn.st,days=sn.days.slice().sort((a,b)=>a.d-b.d),all=days.flatMap(d=>d.r);
@@ -83,9 +84,9 @@ function renderStatPage(){
   const hits=all.filter(r=>r.hit).length,avg=days.length?Math.round(s.totalM/Math.max(1,days.length)):0;
   const tiles=[["Current streak",s.cur],["Best streak",s.bestRun],["Days finished",days.length],["Total depth",s.totalM+" m"],["Average day",days.length?avg+" m":"none yet"],["Best day",s.best?s.best+" m":"none yet"],["Answers found",all.length?Math.round(hits/all.length*100)+"%":"none yet"],["Achievements",Ach.count()+" / "+Ach.total]];
   if(s.rare)tiles.push(["Rarest find",s.rare.name,s.rare.tier]);
-  $("stiles").replaceChildren(...tiles.map(([l,v,t])=>{const d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");d.className="tile";b.textContent=v;sp.textContent=l;if(t!==undefined){d.style.borderColor=`var(--t${t+1})`;b.style.color=`var(--t${t+1})`}d.append(b,sp);return d}));
+  $("stiles").replaceChildren(...tiles.map(([l,v,t])=>{const d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");d.className="tile";b.textContent=v;sp.textContent=l;if(t!==undefined){b.style.color=`var(--t${t+1})`}d.append(b,sp);return d}));
   const max=Math.max(1,...Object.values(PTS).map(Number),0)*N,bars=days.slice(-30);
-  $("sbars").replaceChildren(...(bars.length?bars.map(d=>{const e=document.createElement("div"),sp=document.createElement("span");e.className="bar";e.style.height=Math.max(2,Math.round(d.m/max*100))+"%";e.title=`Day ${d.d+1}: ${d.m} m`;sp.textContent=d.d+1;e.append(sp);return e}):[Object.assign(document.createElement("span"),{textContent:"Finish a day to see your depth here.",className:"small"})]));
+  $("sbars").replaceChildren(...(bars.length?bars.map(d=>{const e=document.createElement("div"),sp=document.createElement("span");e.className="bar"+(d.m&&d.m===s.best?" best":"");e.style.height=Math.max(2,Math.round(d.m/max*100))+"%";e.title=`Day ${d.d+1}: ${d.m} m`;sp.textContent=bars.length<=12||(d.d+1)%5===0?d.d+1:"";e.append(sp);return e}):[Object.assign(document.createElement("span"),{textContent:"Finish a day to see your depth here.",className:"small"})]));
   const cnt=[0,0,0,0,0],miss=all.length-hits;all.forEach(r=>{if(r.hit)cnt[r.hit.tier]++});
   const mx=Math.max(1,miss,...cnt),rows=cnt.map((c,t)=>[TIER[t][0].toUpperCase()+TIER[t].slice(1)+" · "+PTS[t]+" m",c,`var(--t${t+1})`]).concat([["Missed",miss,"var(--dim)"]]);
   $("stier").replaceChildren(...rows.map(([l,c,col])=>{const r=document.createElement("div"),a=document.createElement("span"),w=document.createElement("div"),i=document.createElement("i"),n=document.createElement("em");r.className="trow";a.textContent=l;i.style.width=Math.max(0,c/mx*100)+"%";i.style.background=col;if(!c)i.style.minWidth="0";w.append(i);n.textContent=c;r.append(a,w,n);return r}))}
@@ -117,8 +118,8 @@ function renderNote(){
   const at=FIRST+(t+1)*864e5,ms=Math.max(0,at-nowMs()),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);
   const clock=new Date(at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
   $("note").textContent=`Day ${t+2} unlocks in ${h?h+"h ":""}${m}m, at ${clock} your time. It is the same moment for everyone.`}
-function home(){clearInterval(timer);show("home");Dig.hide();$("logbox").hidden=true;$("hud").textContent="";
-  const now=playable(),s=store.get(now),done=s&&s.results.length===N,b=$("today");shownDay=now;
+function home(){clearInterval(timer);show("home");$("logbox").hidden=true;$("hud").textContent="";
+  const now=playable(),s=store.get(now),done=s&&s.results.length===N,b=$("today");shownDay=now;Dig.menu(s?s.results:[]);
   b.textContent=done?`Day ${now+1} · ${total(s.results)} m`:s?`Resume Day ${now+1}`:`Play Day ${now+1}`;
   b.className="main big"+(done?" done":"");b.onclick=()=>start(now);
   $("olderbtn").hidden=now===0;$("older").hidden=true;$("olderbtn").setAttribute("aria-expanded","false");$("olderbtn").textContent="Play older days";
@@ -147,7 +148,7 @@ function logLine(k,{hit,pts}){
   a.textContent=`${"../".repeat(k)}${hit?hit.name:"(no answer)"}`;b.textContent=`+${pts} m`;if(hit)li.style.borderColor=`var(--t${hit.tier+1})`;
   li.append(a,b);$("log").append(li);$("logbox").hidden=false}
 function ask(){
-  show("play");Dig.show(results);const p=run[i];$("hud").textContent=label;$("num").textContent=`PROMPT ${i+1} OF ${N}`;$("q").textContent=p.q;$("hint").textContent=p.hint;
+  show("play");Dig.show(results);const p=run[i];$("hud").textContent=label;$("num").textContent=`Prompt ${i+1} of ${N}`;$("q").textContent=p.q;$("hint").textContent=p.hint;
   misses=0;lastUrg=0;$("a").value="";quiet();$("a").focus();if(!deadline)deadline=Date.now()+SECS*1000;save();clearInterval(timer);timer=setInterval(tick,100);tick()}
 let lastSec=-1,lastUrg=0;
 const urgOf=left=>{const f=left/(SECS*1000);return f<=.12?3:f<=.28?2:f<=.6?1:0}; // foot tapping, sweating, panic
@@ -163,12 +164,12 @@ function finish(hit){
   if(urgNow>=1)Ach.grant("tap");if(urgNow>=2)Ach.grant("sweat");if(urgNow>=3)Ach.grant("calm");
   $("a").blur();show("reveal");
   $("rq").textContent=p.q;$("dug").hidden=true;$("next").hidden=true;
-  $("digging").hidden=false;{const c=document.querySelector("#reveal .card");c.style.boxShadow="";c.style.borderColor=""}$("digging").textContent=hit?`${hit.name}! Digging…`:"";
+  $("digging").hidden=false;{const c=document.querySelector("#reveal .card");c.style.borderColor=""}$("digging").textContent=hit?`${hit.name}! Digging…`:"";
   Dig.go(results,()=>{
     $("digging").hidden=true;$("dug").hidden=false;countUp($("pts"),pts,v=>"+"+v+" m");Sfx.result(hit?hit.tier:-1);
     $("tier").textContent=hit?`${hit.name}: ${TIER[hit.tier]}${hit.ai?" (checked by Claude)":""}`:"No answer this time";
     $("tier").style.color=hit?`var(--t${hit.tier+1})`:"var(--bad)";
-    {const c=document.querySelector("#reveal .card"),col=hit?`var(--t${hit.tier+1})`:"var(--bad)";c.style.borderColor=col;if(hit&&hit.tier>=2)c.style.boxShadow=`0 0 ${12+hit.tier*8}px ${col}`}
+    {const c=document.querySelector("#reveal .card"),col=hit?`var(--t${hit.tier+1})`:"var(--bad)";c.style.borderColor=col}
     logLine(results.length-1,{hit,pts});
     seen.then(r=>{if(!r||r.total<10||!hit||day!==dd||results.length!==qi+1||$("dug").hidden)return;const p=r.found/r.total,n=Math.max(1,Math.round(p*100));$("found").textContent=p<.03?`Only ${n}% of players found ${hit.name} on this prompt.`:`${n}% of players also found ${hit.name} on this prompt.`});
     if(hit&&left>=(SECS-3)*1000)Ach.grant("fast");if(hit&&left>0&&left<1000)Ach.grant("buzzer");{const h=new Date().getHours();if(h>=2&&h<5)Ach.grant("night");if(h>=5&&h<8)Ach.grant("early")}checkAch();
@@ -412,9 +413,9 @@ function shareCanvas(){
   g.fillStyle=bg;g.fillRect(0,0,W,H);g.fillStyle=pan;g.strokeStyle=line;g.lineWidth=3;g.fillRect(36,36,W-72,H-72);g.strokeRect(36,36,W-72,H-72);
   // depth strata along the left edge
   for(let k=0;k<5;k++){g.fillStyle=T[k];g.globalAlpha=.9;g.fillRect(36,36+k*((H-72)/5),14,(H-72)/5)}g.globalAlpha=1;
-  g.textBaseline="alphabetic";g.font=`700 104px ${M}`;g.fillStyle=fg;g.fillText("tux",96,190);let x=96+g.measureText("tux").width;g.fillStyle=acc;g.fillText("/",x,190);x+=g.measureText("/").width;g.fillStyle=fg;g.fillText("dig",x,190);
+  g.textBaseline="alphabetic";g.font=`600 104px ${M}`;g.fillStyle=fg;g.fillText("tux",96,190);let x=96+g.measureText("tux").width;g.fillStyle=acc;g.fillText("/",x,190);x+=g.measureText("/").width;g.fillStyle=fg;g.fillText("dig",x,190);
   const when=new Date(FIRST+day*864e5).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
-  g.font=`500 38px ${M}`;g.fillStyle=dim;g.fillText(`Day ${day+1} \u00b7 ${when}${HARD?" \u00b7 HARD, 15 s":""}`,100,252);
+  g.font=`500 38px ${M}`;g.fillStyle=dim;g.fillText(`Day ${day+1} \u00b7 ${when}${HARD?" \u00b7 Hard, 15 s":""}`,100,252);
   // penguin
   const px=880,py=330,ell=(a,b,rx,ry,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(px+a,py+b,rx,ry,0,0,Math.PI*2);g.fill()};
   ell(0,-70,74,96,"#34507e");ell(0,-58,50,66,"#f6f3ea");ell(-86,-80,16,48,"#2a426a");ell(86,-80,16,48,"#2a426a");ell(0,-176,58,52,"#34507e");ell(0,-166,44,34,"#f6f3ea");
@@ -423,20 +424,20 @@ function shareCanvas(){
   g.fillStyle="#d9453b";g.fillRect(px-52,py-132,104,18);
   g.fillStyle="#f4c430";g.beginPath();g.arc(px,py-206,52,Math.PI,0);g.fill();g.fillRect(px-62,py-208,124,12);
   // total
-  g.fillStyle=fg;g.font=`700 190px ${M}`;g.fillText(`${sum} m`,92,530);
-  g.fillStyle=acc;g.font=`700 52px ${M}`;g.fillText(rankOf(sum),96,604);
+  g.fillStyle=fg;g.font=`600 190px ${M}`;g.fillText(`${sum} m`,92,530);
+  g.fillStyle=acc;g.font=`600 52px ${M}`;g.fillText(rankOf(sum),96,604);
   // bars
   const top=650,rh=80,bw=620;
   results.forEach((r,k)=>{const y=top+k*rh,col=r.hit?T[r.hit.tier]:dim;
     g.fillStyle=dim;g.font=`600 36px ${M}`;g.fillText(String(k+1),100,y+44);
     g.fillStyle=line;g.fillRect(156,y+12,bw,44);
     if(r.hit&&r.pts){g.fillStyle=col;g.fillRect(156,y+12,Math.max(14,bw*r.pts/100),44)}
-    g.fillStyle=r.hit?fg:dim;g.font=`700 38px ${M}`;g.textAlign="right";g.fillText(`+${r.pts} m`,W-100,y+46);g.textAlign="left"});
+    g.fillStyle=r.hit?fg:dim;g.font=`600 38px ${M}`;g.textAlign="right";g.fillText(`+${r.pts} m`,W-100,y+46);g.textAlign="left"});
   // streak and rank
   const bits=[];if(st.cur>1)bits.push(`${st.cur}-day streak`);if(lb.day&&lb.day.total>=10)bits.push(`top ${pct(lb.day)}% ${day===today()?"today":"on day "+(day+1)}`);
   g.font=`600 40px ${M}`;g.fillStyle=T[4];if(bits.length)g.fillText(bits.join(" \u00b7 "),96,top+7*rh+64);
   g.fillStyle=dim;g.font=`500 32px ${M}`;g.fillText("Daily Linux trivia. Rarer answers dig deeper.",96,H-150);
-  g.fillStyle=acc;g.font=`700 46px ${M}`;g.fillText("tuxdig.com",96,H-90);
+  g.fillStyle=acc;g.font=`600 46px ${M}`;g.fillText("tuxdig.com",96,H-90);
   return c}
 function shareBlob(){return new Promise(ok=>{const c=shareCanvas();c.toBlob(b=>ok(b),"image/png")})}
 async function saveImage(){const b=await shareBlob();if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`tuxdig-day-${day+1}.png`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);Ach.grant("cat");Ach.grant("img")}
@@ -470,7 +471,7 @@ function helpShow(part){["helpintro","helpq","hdone"].forEach(x=>$(x).hidden=x!=
 function helpOpen(){show("help");helpShow("helpintro");hSent=0;hKnown=0}
 function helpAsk(){
   if(hi>=hq.length){helpShow("hdone");$("hthanks").textContent=hSent?`${hSent} new ${hSent===1?"answer":"answers"} sent. We will check them and add the good ones. Come back any time to help more.`:"No worries. Come back any time if you think of more answers.";return}
-  const {p}=hq[hi];helpShow("helpq");$("hnum").textContent=`QUESTION ${hi+1} OF ${hq.length}`;$("hq").textContent=p.q;$("hhint").textContent=p.hint;$("hans").value="";$("hmsg").textContent="";$("hsend").disabled=false;$("hans").focus()}
+  const {p}=hq[hi];helpShow("helpq");$("hnum").textContent=`Question ${hi+1} of ${hq.length}`;$("hq").textContent=p.q;$("hhint").textContent=p.hint;$("hans").value="";$("hmsg").textContent="";$("hsend").disabled=false;$("hans").focus()}
 $("helplink").onclick=helpOpen;
 $("hback").onclick=home;$("hdoneback").onclick=home;
 $("hstart").onclick=()=>{const pool=helpPool();for(let k=pool.length-1;k>0;k--){const r=Math.floor(Math.random()*(k+1));[pool[k],pool[r]]=[pool[r],pool[k]]}hq=pool.slice(0,5);hi=0;helpAsk()};

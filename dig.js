@@ -4,6 +4,9 @@ const Dig=(()=>{
 const box=document.getElementById("scene"),cv=box.querySelector("canvas"),tag=box.querySelector("#depth");
 let g=cv.getContext("2d");
 let depth=0,marks=[],raf=0,whole=false,W=0,H=0,S=3,Z=1,shake=0,punch=0,flash=0;
+// On the menu the scene shows where today's run left the penguin: the whole shaft in a tall panel (menu), or a live strip on a phone.
+// top0 is where the snow line sits in a whole view, K the scale of buried things there, PK the penguin's.
+let onMenu=false,menu=false,top0=50,K=.55,PK=.6,lastDraw=0,fresh=true;
 let bits=[],stars=[],rings=[],conf=[],glints=[],anim=null,pose="idle",poseAt=0,react=0,lastDepthSound=0;
 // Weather: a run (a day's seven prompts) gets a time of day, some precipitation and, at night, a moon phase. All of it is random.
 // The /test page can change everything, and so can ?time=sunrise&precip=rain&moon=4&aurora=1 on the address.
@@ -95,7 +98,7 @@ function hat(kind,t){
 // The ice layer (the top 450 scene units): snow bands, a moving sheen, trapped bubbles, crystal clusters, glowing cracks and a frozen penguin.
 // Below 450 scene units (4,500 m): rock strata, glowing mushrooms, a buried server rack and a few lava veins near the bottom.
 function deepLayer(t,Y){
-  const top=Y(450),bot=Y(700),sc=whole?.55:Z;if(bot<-40||top>H+40)return;
+  const top=Y(450),bot=Y(700),sc=whole?K:Z;if(bot<-40||top>H+40)return;
   const a=Math.max(top,-10),b=Math.min(bot+20,H+10);
   g.save();g.beginPath();g.rect(0,a,W,b-a);g.clip();
   for(let k=0;k<11;k++){const m=462+k*22+hs(k+900)*10,y=Y(m);if(y<-20||y>H+20)continue;
@@ -116,7 +119,7 @@ function deepLayer(t,Y){
     g.globalAlpha=.5;rect(-w/2-1,h/2-3*sc,w+2,5*sc,"#6b5b4a");g.restore()}}
   g.restore()}
 function iceLayer(t,Y,mid,y0){
-  const top=Y(0),bot=Y(450),sc=whole?.55:Z;if(bot<-40||top>H+40)return;
+  const top=Y(0),bot=Y(450),sc=whole?K:Z;if(bot<-40||top>H+40)return;
   const a=Math.max(top,-10),b=Math.min(bot,H+10);
   g.save();g.beginPath();g.rect(0,a,W,b-a);g.clip();
   for(let k=0;k<13;k++){const m=24+k*33+hs(k+300)*14,y=Y(m);if(y<-20||y>H+20)continue;
@@ -230,8 +233,8 @@ function moon(x,y,r,ph,k=1){ // ph 0..7: new, waxing crescent, first quarter, wa
 function draw(t=0){
   fit();
   const mid=W/2,anchor=H*.62;
-  const Y=m=>whole?50+m*S:anchor+(m-depth)*S; // live view keeps the penguin in place
-  const y0=Y(0),R=24*(whole?1:Z),py=Y(depth),still_=calm();
+  const Y=m=>whole?top0+m*S:anchor+(m-depth)*S; // live view keeps the penguin in place
+  const y0=Y(0),R=24*(whole?Math.max(1,PK):Z),py=Y(depth),still_=calm();
   g.save();
   if(shake>0){g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.9;if(shake<.4)shake=0}
   if(punch>.01&&!whole){const k=1+punch*.035;g.translate(mid,anchor);g.scale(k,k);g.translate(-mid,-anchor);punch*=.88}
@@ -242,7 +245,7 @@ function draw(t=0){
       sunrise:[[0,"#2a3a7c"],[.45,"#9a6fb0"],[.75,"#f09a8a"],[1,"#ffd9a0"]],sunset:[[0,"#27316f"],[.45,"#a4509a"],[.75,"#ff7a5c"],[1,"#ffc66e"]]}[tod];
     stops.forEach(([o,c])=>sky.addColorStop(o,c));rect(-10,-10,W+20,y0+11,sky);
     const stormy=pre==="rain"||pre==="blizzard";
-    if(!whole&&y0>40){
+    if((!whole||menu)&&y0>40){
       if(night||tod!=="day"){const n=night?55:18;g.globalAlpha=(night?1:.5)*(stormy?.25:1);for(let i=0;i<n;i++){g.globalAlpha=(night?.35:.2)*(stormy?.3:1)+(night?.65:.3)*(stormy?.3:1)*Math.abs(Math.sin(t/520+i*1.9));rect(hs(i)*W,hs(i+300)*y0*(night?.72:.4),1.7,1.7,"#fff")}g.globalAlpha=1}
       if(night){moon(W-50,Math.max(y0*.36,64),17,phase,stormy?.35:1);
         if(aurora){g.save();g.beginPath();g.rect(0,0,W,y0);g.clip();g.lineJoin="round";
@@ -259,9 +262,9 @@ function draw(t=0){
     if(pre==="blizzard")rect(-10,-10,W+20,y0+11,night?"rgba(150,165,190,.32)":"rgba(225,232,242,.5)");
     poly({day:"#7fa4d4",night:"#34497f",sunrise:"#6e5f9b",sunset:"#6a4a86"}[tod],-10,y0,W*.1,y0-60,W*.28,y0-20,W*.45,y0-78,W*.62,y0-26,W*.8,y0-64,W+10,y0);
     poly(tod==="sunrise"||tod==="sunset"?"#fbe6e2":"#eaf3fb",-10,y0,W*.18,y0-34,W*.36,y0);poly(tod==="sunrise"||tod==="sunset"?"#f2d8d6":"#dbe9f6",W*.62,y0,W*.8,y0-26,W+10,y0);
-    if(!whole){igloo(W*.14,y0);
+    if(!whole||menu){igloo(W*(onMenu?.26:.14),y0);
       if(y0>10&&pre!=="none"){ // falls from the top of the screen and stops at the snow line, never inside the ice
-        const hg=y0-3,fade=clamp(1-depth/80);g.save();g.beginPath();g.rect(0,0,W,y0-1);g.clip();
+        const hg=y0-3,fade=menu?1:clamp(1-depth/80);g.save();g.beginPath();g.rect(0,0,W,y0-1);g.clip();
         if(pre==="rain"){g.strokeStyle="rgba(190,215,245,.75)";g.lineWidth=1.2;g.globalAlpha=fade;g.beginPath();
           for(let k=0;k<150;k++){const y=(hs(k)*hg+t*(.5+hs(k+9)*.3))%hg,x=hs(k+5)*W-y*.12;g.moveTo(x,y);g.lineTo(x-2.6,y+9)}g.stroke();
           for(let k=0;k<18;k++){const ph=(t*.0024+hs(k+40))%1;g.globalAlpha=fade*(1-ph)*.7;g.strokeStyle="#d6e8fa";g.lineWidth=1;g.beginPath();g.ellipse(hs(k+41)*W,y0-1.5,2+ph*6,.7+ph*1.3,0,0,7);g.stroke()}
@@ -275,23 +278,23 @@ function draw(t=0){
   [[0,"#f2f8fc"],[.08,"#e0eff9"],[.1,"#a9d8ee"],[.34,"#8cc6e4"],[.36,"#4f8fbf"],[.62,"#3d73a3"],[.645,"#2a2340"],[1,"#120e1a"]].forEach(([s,c])=>earth.addColorStop(s,c));
   rect(-10,y0,W+20,H+20-y0+Math.max(0,Y(700)-H),earth);
   {const tc=night?"8,14,44,.42":tod==="sunrise"?"255,150,100,.22":tod==="sunset"?"255,120,70,.26":pre==="rain"?"40,52,78,.2":"";
-    if(tc&&!whole&&y0<H){const th=g.createLinearGradient(0,y0,0,y0+140*S),[r,gg,b,a]=tc.split(",");th.addColorStop(0,`rgba(${r},${gg},${b},${a})`);th.addColorStop(1,`rgba(${r},${gg},${b},0)`);rect(-10,y0,W+20,140*S,th)}}
+    if(tc&&(!whole||menu)&&y0<H){const th=g.createLinearGradient(0,y0,0,y0+140*S),[r,gg,b,a]=tc.split(",");th.addColorStop(0,`rgba(${r},${gg},${b},${a})`);th.addColorStop(1,`rgba(${r},${gg},${b},0)`);rect(-10,y0,W+20,140*S,th)}}
   if(!whole){
     for(let i=0;i<90;i++){const m=14+hs(i)*432,y=Y(m);if(y<-8||y>H+8)continue;const tw=Math.sin(t/420+i*2.3);if(tw<.45)continue;star(hs(i+40)*W,y,1.8+tw*2.4,0,"rgba(255,255,255,.9)")}
     for(let i=0;i<180;i++){const m=60+((i*97)%380),x=(i*211)%Math.max(W,1),y=Y(m);if(y<-8||y>H+8)continue;g.globalAlpha=.3;poly("#fff",x,y,x+14,y-5,x+9,y+3);g.globalAlpha=1}
     g.lineWidth=1.2;for(let i=0;i<20;i++){const m=70+hs(i+200)*380,y=Y(m);if(y<-10||y>H+10)continue;const s=i%2?1:-1;let x=mid+s*R;
       g.strokeStyle=m>450?"rgba(190,160,255,.25)":"rgba(255,255,255,.3)";g.beginPath();g.moveTo(x,y);for(let k=1;k<4;k++){x+=s*(8+hs(i*7+k)*14);g.lineTo(x,y+(hs(i*5+k)-.5)*14*k)}g.stroke()}}
   iceLayer(t,Y,mid,y0);
-  for(let x=-10;x<W+10;x+=22){const y=Y(450);if(y<-60||y>H+10)break;const k=x/22,h=(16+hs(k+9)*36)*(whole?.6:Z),w=(7+hs(k+3)*5)*(whole?.6:Z);
+  for(let x=-10;x<W+10;x+=22){const y=Y(450);if(y<-60||y>H+10)break;const k=x/22,h=(16+hs(k+9)*36)*(whole?K:Z),w=(7+hs(k+3)*5)*(whole?K:Z);
     poly("#4f8fbf",x,y-2,x+w*2,y-2,x+w,y+h);g.globalAlpha=.4;poly("#bfe9ff",x+w*.35,y-2,x+w*.95,y-2,x+w,y+h*.75);g.globalAlpha=1;
-    if(h>34*(whole?.6:Z)){const gl=.5+.5*Math.sin(t/500+k*1.9);g.globalAlpha=gl*.9;star(x+w,y+h,4*(whole?.6:Z),0,"#e8fbff");g.globalAlpha=1}}
+    if(h>34*(whole?K:Z)){const gl=.5+.5*Math.sin(t/500+k*1.9);g.globalAlpha=gl*.9;star(x+w,y+h,4*(whole?K:Z),0,"#e8fbff");g.globalAlpha=1}}
   deepLayer(t,Y);
-  for(const [m,side,off] of FOSSILS){const y=Y(m);if(y>-20&&y<H+20){g.save();g.translate(fx(side,off,mid),y);g.scale(whole?.55:Z,whole?.55:Z);g.rotate(side*.3);fish();g.restore()}}
+  for(const [m,side,off] of FOSSILS){const y=Y(m);if(y>-20&&y<H+20){g.save();g.translate(fx(side,off,mid),y);g.scale(whole?K:Z,whole?K:Z);g.rotate(side*.3);fish();g.restore()}}
   if(!whole)for(let i=0;i<26;i++){const y=Y(470+hs(i)*225);if(y<-40||y>H+40)continue;const side=hs(i+70)<.5?-1:1;
     crystal(mid+side*(R+30+hs(i+50)*Math.max(10,W/2-R-50)),y,5+hs(i+9)*6,["#7df9ff","#c792ff","#ff8fd1"][i%3],.5+.5*Math.sin(t/600+i*1.7))}
   if(!whole)for(let i=0;i<5;i++){const y=Y(450);if(y>H)break;const x=hs(i+500)*W;if(Math.abs(x-mid)<R+10)continue;const ph=((t+i*700)%(1800+i*400))/(1800+i*400);g.globalAlpha=.8*(1-ph);oval(x,y+20+ph*150,1.6,3.2,"#bfe6ff")}g.globalAlpha=1;
   for(const [m,side,off,kind] of FINDS){const x=fx(side,off,mid),y=Y(m);
-    if(y>-30&&y<H+30){g.save();g.translate(x,y);g.scale(whole?.55:Z,whole?.55:Z);find(kind,0,0,side*off*.5);g.restore()}}
+    if(y>-30&&y<H+30){g.save();g.translate(x,y);g.scale(whole?K:Z,whole?K:Z);find(kind,0,0,side*off*.5);g.restore()}}
   // the shaft the penguin has dug
   if(depth>0){const wall=g.createLinearGradient(mid-R,0,mid+R,0);wall.addColorStop(0,"rgba(6,12,28,.78)");wall.addColorStop(.5,"rgba(20,32,62,.5)");wall.addColorStop(1,"rgba(6,12,28,.78)");
     rect(mid-R,y0,R*2,depth*S,wall);rect(mid-R-3,y0,3,depth*S,"rgba(255,255,255,.5)");rect(mid+R,y0,3,depth*S,"rgba(255,255,255,.5)");
@@ -302,10 +305,10 @@ function draw(t=0){
   g.textAlign="right";marks.forEach((m,i)=>{const y=Y(m.at);if(m.pts&&m.at<=depth+.01&&y>-10&&y<H+10){rect(mid+R+3,y,10,2,"#f4c430");if(!whole||m.pts>=45){g.fillStyle=m.at>=250?"#ffe9a0":"#5a4200";g.fillText(`#${i+1}`,mid+R+32,y)}}});g.textAlign="left";
   // lamp light, then the penguin
   const lamp=Math.max(clamp((depth-100)/250)*.45,night?.55:tod!=="day"?.15:0)*(.92+.08*Math.sin(t/90));
-  if(lamp>.01&&!whole){const gl=g.createRadialGradient(mid,py-26*Z,16,mid,py-26*Z,(night?175:140)*Z);gl.addColorStop(0,`rgba(255,240,170,${lamp})`);gl.addColorStop(1,"rgba(255,240,170,0)");rect(mid-190*Z,py-220*Z,380*Z,380*Z,gl)}
+  if(lamp>.01&&(!whole||menu)){const gl=g.createRadialGradient(mid,py-26*Z,16,mid,py-26*Z,(night?175:140)*Z);gl.addColorStop(0,`rgba(255,240,170,${lamp})`);gl.addColorStop(1,"rgba(255,240,170,0)");rect(mid-190*Z,py-220*Z,380*Z,380*Z,gl)}
   const pt=t-poseAt;
-  penX=mid;penY=py;penZ=whole?.6:Z;
-  if(whole){g.save();g.translate(mid,py);g.scale(.6,.6);penguin(t,"idle",0);g.restore()}else{g.save();g.translate(mid,py);g.scale(Z,Z);penguin(t,pose,pt);g.restore()}
+  penX=mid;penY=py;penZ=whole?PK:Z;
+  if(whole){g.save();g.translate(mid,py);g.scale(PK,PK);penguin(t,"idle",0);g.restore()}else{g.save();g.translate(mid,py);g.scale(Z,Z);penguin(t,pose,pt);g.restore()}
   // chips, sparkles and shock rings, all relative to the penguin
   bits=bits.filter(b=>b.life>0);for(const b of bits){b.x+=b.vx;b.m+=b.vy;b.vy+=.35;b.life--;rect(mid+b.x*Z,py+b.m*Z,b.r*Z,b.r*Z,b.c)}
   stars=stars.filter(s=>s.life>0);for(const s of stars){s.x+=s.vx;s.m+=s.vy;s.vy+=.12;s.vx*=.98;s.life--;s.rot+=.12;g.globalAlpha=clamp(s.life/25);star(mid+s.x*Z,py+s.m*Z,s.r*Z,s.rot,s.c)}g.globalAlpha=1;
@@ -318,14 +321,17 @@ function draw(t=0){
   if(flash>.01){rect(-10,-10,W+20,H+20,`rgba(255,240,180,${flash*.55})`);flash*=.9}
   if(conf.length){conf=conf.filter(c=>c.y<H+20);for(const c of conf){c.x+=c.vx+Math.sin(c.y/30+c.rot);c.y+=c.vy;c.rot+=c.vr;g.save();g.translate(c.x,c.y);g.rotate(c.rot);rect(-c.w/2,-2,c.w,4,c.c);g.restore()}}
   g.restore();
-  tag.textContent=Math.round(depth*KM).toLocaleString("en-US")+" m"}
+  tag.textContent=Math.round(depth*KM).toLocaleString("en-US")+" m";if(onMenu)tag.hidden=!depth}
 function fit(){ // follows the box, so a phone keyboard opening or closing is fine mid-dig
   const w=box.clientWidth,h=box.clientHeight,k=Math.min(devicePixelRatio||1,2);
   if(w!==W||h!==H){W=w;H=h;cv.width=w*k;cv.height=h*k}
-  g.setTransform(k,0,0,k,0,0);Z=!whole&&H>700?1.4:1;S=whole?(H-80)/700:3*Z;
+  g.setTransform(k,0,0,k,0,0);
+  if(onMenu)whole=menu=H>300;
+  top0=menu?Math.round(H*.24):50;K=menu?clamp(H/900,.7,1):.55;PK=menu?1.15:.6;
+  Z=!whole&&H>700?1.4:1;S=whole?(H-top0-30)/700:3*Z;
   document.documentElement.style.setProperty("--clear",Math.round(90*Z)+"px")}
-function size(full){
-  whole=full;shake=0;punch=0;flash=0;bits=[];stars=[];rings=[];conf=[];glints=[];box.hidden=false;tag.hidden=false;
+function size(full,m=false){
+  onMenu=m;menu=false;whole=full;shake=0;punch=0;flash=0;bits=[];stars=[];rings=[];conf=[];glints=[];box.hidden=false;tag.hidden=false;
   box.classList.toggle("full",full);W=H=0}
 function load(results){let at=0;marks=results.map(r=>({pts:r.pts/KM,at:at+=r.pts/KM}));return at}
 function burst(n,colors,speed){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(.4+Math.random())*speed;stars.push({x:0,m:-45,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2.5,life:50+Math.random()*25,r:4+Math.random()*5,rot:Math.random()*6,c:colors[i%colors.length]})}}
@@ -344,12 +350,16 @@ function update(now){
       sfx("ambient",depth)}
     else arrive(a,now)}
   else if(pose!=="idle"&&now-poseAt>(pose==="cheer"?CHEER():2200))pose="idle"}
-function loop(now){raf=0;if(box.hidden)return;update(now);draw(now);if(!calm())raf=requestAnimationFrame(loop)}
+function loop(now){raf=0;if(box.hidden)return;
+  if(onMenu&&!calm()&&(now-lastDraw<30||box.getBoundingClientRect().bottom<0)){raf=requestAnimationFrame(loop);return} // the menu needs 30 frames a second at most, and none when scrolled away
+  lastDraw=now;update(now);draw(now);if(!calm())raf=requestAnimationFrame(loop)}
 function run(){if(raf||box.hidden||calm())return;raf=requestAnimationFrame(loop)}
 return{
   hide(){cancelAnimationFrame(raf);raf=0;box.hidden=true;anim=null;sfx("stopAmbient")},
-  show(results){if(!results.length)roll();urg=0;depth=load(results);size(false);anim=null;pose="idle";draw(performance.now());run();sfx("ambient",depth);
+  show(results){if(!results.length){if(fresh)fresh=false;else roll()} // the first run keeps the weather the menu showed
+    urg=0;depth=load(results);size(false);anim=null;pose="idle";draw(performance.now());run();sfx("ambient",depth);
     setTimeout(noteSeen,1500)},
+  menu(results){urg=0;depth=load(results);size(false,true);anim=null;pose="idle";sfx("stopAmbient");draw(performance.now());run()},
   weather(p){if(p){Object.assign(wx,p);if(["time","aurora","precip","moon"].some(k=>k in p))roll();Dig.redraw()}return{...wx,night,tod,pre,aurora,phase,phaseName:MOONS[phase]}},
   reroll(){roll();Dig.redraw()},
   urge(level){urg=level;if(calm())Dig.redraw()},no(){noAt=performance.now();run()},

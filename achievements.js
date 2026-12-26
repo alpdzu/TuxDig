@@ -113,7 +113,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==u
 function icon(a){const i=el("div","ico",a.ic);i.setAttribute("aria-hidden","true");return i}
 function toast(a){
   const box=document.getElementById("toasts");if(!box)return;
-  const t=el("div","toast"),txt=el("div"),eb=el("small","","ACHIEVEMENT UNLOCKED");
+  const t=el("div","toast"),txt=el("div"),eb=el("small","","Achievement unlocked");
   t.style.setProperty("--rc",`var(--t${a.r})`);t.classList.add("on");t.setAttribute("role","status");
   txt.append(eb,el("b","",a.n),el("p","",a.d));t.append(icon(a),txt);
   const gone=()=>{t.classList.add("out");setTimeout(()=>t.remove(),350)};

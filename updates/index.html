@@ -13,29 +13,33 @@
 <meta property="og:title" content="What's new in TuxDig">
 <meta property="og:description" content="The latest changes to TuxDig, the daily Linux trivia game.">
 <meta property="og:image" content="https://tuxdig.com/og.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap">
 <style>
 :root{--bg:#eef1f6;--panel:#fff;--fg:#17213a;--dim:#58627a;--line:#c9d0de;--accent:#2746c7;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--sans:'IBM Plex Sans',system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#101729;--panel:#18213a;--fg:#e8ecf7;--dim:#9aa5c0;--line:#2e3a5c;--accent:#8ea6ff;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--sans)}
-main{max-width:640px;margin:0 auto;padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
-header{display:flex;justify-content:space-between;gap:12px;font:400 13px var(--mono);color:var(--dim);border-bottom:1px solid var(--line);padding-bottom:8px}
-a{color:var(--accent);text-underline-offset:3px}
-header a{color:var(--dim)}
-h1{font:700 clamp(30px,8vw,44px)/1.1 var(--mono);margin:6px 0 0;letter-spacing:-.02em}
-h2{font:700 20px/1.3 var(--mono);margin:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/24px var(--sans)}
+main{max-width:640px;margin:0 auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:32px}
+header{display:flex;justify-content:space-between;gap:12px;font:400 14px/20px var(--mono);color:var(--dim)}
+a{color:var(--accent);text-underline-offset:4px}
+header a{color:var(--dim);text-decoration-color:var(--line)}
+header a:hover{color:var(--fg);text-decoration-color:currentColor}
+h1{font:600 clamp(32px,8vw,48px)/1.1 var(--mono);margin:0 0 8px;letter-spacing:-.02em}
+h2{font:500 20px/28px var(--mono);margin:0}
 .lead{color:var(--dim);margin:0}
-article{display:flex;flex-direction:column;gap:8px;padding-top:18px;border-top:1px solid var(--line)}
-.meta{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;font:400 13px var(--mono);color:var(--dim)}
-.tag{font:600 12px var(--mono);border:1px solid var(--accent);color:var(--accent);border-radius:3px;padding:1px 8px}
-article.now .tag{background:var(--accent);color:var(--bg)}
-ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px}
+/* one version log on a ruler, newest at the surface */
+article{position:relative;display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:baseline;padding-left:28px;border-left:1px solid var(--line);margin-bottom:-32px;padding-bottom:32px}
+article:last-child{margin-bottom:0;padding-bottom:0}
+article::before{content:"";position:absolute;left:-1px;top:13px;width:16px;height:2px;background:var(--dim)}
+article.now::before{background:var(--accent)}
+.meta,.kindrow{font:400 14px/20px var(--mono);color:var(--dim)}
+h2{grid-column:1/-1}
+.meta{display:flex;flex-wrap:wrap;gap:12px}
+.tag{color:var(--accent)}
+.kind.major{color:var(--fg)}
+ul{grid-column:1/-1;margin:12px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
 li::marker{color:var(--dim)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.kindrow{margin:-2px 0 0}
-.kind{font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;border-radius:3px;padding:2px 8px;border:1px solid var(--line);color:var(--dim)}
-.kind.major{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 :root[data-skin="light"]{--bg:#f7f7f5;--panel:#fff;--fg:#141414;--dim:#5a5a5a;--line:#d8d8d4;--accent:#2746c7;color-scheme:light}
 :root[data-skin="dark"]{--bg:#0c0c0e;--panel:#17171a;--fg:#ececf0;--dim:#9a9aa5;--line:#2c2c33;--accent:#8ea6ff;color-scheme:dark}
 </style>
@@ -49,9 +53,20 @@ li::marker{color:var(--dim)}
 </div>
 
 <article class="now">
+  <h2>Version 5.9</h2>
+  <div class="kindrow"><span class="kind minor">Minor update</span></div>
+  <div class="meta"><span class="tag">latest</span><time datetime="2026-12-27">27 December 2026</time></div>
+  <ul>
+    <li>The penguin is on the menu now. He stands where your run of the day left him, all the way down to 700 m.</li>
+    <li>The rarity list is a depth ruler, drawn to scale.</li>
+    <li>Depth by day on the All stats page now hangs down from the surface, with your best day marked.</li>
+    <li>A calmer look everywhere: fewer bright buttons, no blinking or pulsing, and a line drawing for the streak flame. It still grows and changes colour at 7, 14 and 30 days.</li>
+  </ul>
+</article>
+<article>
   <h2>Version 5.8</h2>
   <div class="kindrow"><span class="kind minor">Minor update</span></div>
-  <div class="meta"><span class="tag">latest</span><time datetime="2026-12-17">17 December 2026</time></div>
+  <div class="meta"><time datetime="2026-12-17">17 December 2026</time></div>
   <ul>
     <li>The streak flame now grows with your streak and changes colour at 7, 14 and 30 days.</li>
     <li>New All stats page: your depth for each day, how often you find an answer, how deep your answers go, and more. Find it under your stats on the menu.</li>
