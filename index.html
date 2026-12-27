@@ -115,7 +115,14 @@ button.big{font-size:16px;line-height:24px;padding:11px 24px;width:min(100%,320p
 .seg button[aria-pressed="true"]{background:var(--panel);border-color:var(--line);color:var(--fg)}
 .seg button[aria-pressed="true"]:hover{border-color:var(--line)}
 body.hard #mhard[aria-pressed="true"]{color:var(--bad)}
-#older{width:100%}
+#older{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+/* one shaft per day, filled from the surface down to where you got */
+.day{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:4px;height:76px;padding:8px 4px;text-align:center}
+.day::before{content:"";position:absolute;inset:0;background:var(--accent);opacity:.24;transform:scaleY(var(--d));transform-origin:top}
+.day b,.day span{position:relative}
+.day b{font:500 16px/24px var(--mono)}
+.day span{font:400 12px/16px var(--mono);color:var(--dim);margin-top:auto;font-variant-numeric:tabular-nums}
+.day.full span{color:var(--fg)}
 .pair{display:flex;gap:8px;flex-wrap:wrap}
 .links{display:flex;flex-wrap:wrap;gap:4px 20px}
 .link{font:400 14px/20px var(--mono);border:0;border-radius:var(--r-s);background:none;padding:2px 0;color:var(--dim);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
@@ -169,7 +176,7 @@ input:focus-visible{outline:none}
 .quiet{border:0;background:none;padding:4px 8px;color:var(--dim);align-self:center}
 .quiet:not(:disabled):hover{color:var(--fg)}
 #back{display:none}body.asking #back{display:inline-block}
-#leave{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,12,24,.72)}
+#leave{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,12,24,.96)}
 #leave .box{max-width:384px;width:100%;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-l);padding:20px;display:flex;flex-direction:column;gap:16px}
 #leave h3{margin:0;font:500 16px/24px var(--mono);color:var(--fg)}#leave p{font-size:14px;line-height:20px;color:var(--dim)}
 #leave .row{justify-content:flex-end}
@@ -237,7 +244,7 @@ kbd{font:400 12px/16px var(--mono);border:1px solid var(--line);border-bottom-wi
 /* achievements and toasts */
 .achhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .achhead h2{font-size:28px;line-height:36px}
-#achcount,#shoppts{font:400 14px/20px var(--mono);color:var(--dim);font-variant-numeric:tabular-nums}
+#achcount,#shoppts,#findcount{font:400 14px/20px var(--mono);color:var(--dim);font-variant-numeric:tabular-nums}
 .achbar{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
 .achbar i{display:block;height:100%;width:0;background:var(--accent)}
 .achsec{grid-column:1/-1;margin:16px 0 0}
@@ -254,6 +261,20 @@ kbd{font:400 12px/16px var(--mono);border:1px solid var(--line);border-bottom-wi
 body.playing #toasts{bottom:calc(var(--clear,90px) + 12px)}
 .toast{pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:rise .3s var(--ease);transition:opacity .2s var(--ease),transform .2s var(--ease)}
 .toast.out{opacity:0;transform:translateY(8px)}
+
+/* finds: a list that hangs off the depth ruler, shallow to deep */
+.finds{list-style:none;margin:0;padding:0;border-left:1px solid var(--line)}
+.finds li{position:relative;display:grid;grid-template-columns:5ch 64px 1fr;gap:16px;align-items:center;padding:8px 0 8px 28px;color:var(--dim)}
+.finds li::before{content:"";position:absolute;left:-1px;top:50%;width:16px;height:2px;margin-top:-1px;background:var(--line)}
+.finds li.got::before{background:var(--accent)}
+.finds li+li{border-top:1px solid var(--line)}
+.finds b{font:400 14px/20px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.finds canvas{width:64px;height:64px;border-radius:var(--r);background:#3d73a3}
+.finds li:not(.got) canvas{background:var(--panel)}
+.finds li:nth-last-child(-n+6).got canvas{background:#2a2340}
+.finds span{font:500 14px/20px var(--mono)}
+.finds .got span{color:var(--fg)}
+.finds p{font-size:14px;line-height:20px}
 
 /* shop */
 #shop .penview{display:flex;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-l);padding:8px}
@@ -340,7 +361,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
     <div class="row" id="older" hidden></div>
   </div>
   <p class="pair" id="rankrow" hidden><button id="rankbtn" type="button">Ranked</button></p>
-  <p class="pair"><button id="achbtn" type="button"></button><button id="shopbtn" type="button">Shop</button></p>
+  <p class="pair"><button id="achbtn" type="button"></button><button id="findbtn" type="button">Finds</button><button id="shopbtn" type="button">Shop</button></p>
   <div id="stats" hidden><h3>Your stats</h3><div class="tiles" id="tiles"></div><p class="small"><button class="link" id="statmore" type="button">All stats</button></p></div>
   <p class="small">You get one go at each day. A wrong answer costs nothing but time, so keep trying until the clock runs out. Rarity is our estimate. Once enough people have played, the game also shows how many players found each answer.</p>
   <p class="links"><button class="link" id="setlink" type="button">Settings</button> <button class="link" id="helplink" type="button" hidden>Suggest an answer</button> <button class="link" id="fblink" type="button" hidden>Send feedback</button> <a class="link" href="/updates/">What's new</a></p>
@@ -419,6 +440,13 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
   <p><button id="statback" type="button">Back to menu</button></p>
 </section>
 
+<section id="finds" hidden>
+  <div class="achhead"><h2>Finds</h2><span id="findcount"></span></div>
+  <p class="small" id="findnote"></p>
+  <ol class="finds" id="findlist"></ol>
+  <p><button id="findback" type="button">Back to menu</button></p>
+</section>
+
 <section id="ach" hidden>
   <div class="achhead"><h2>Achievements</h2><span id="achcount"></span></div>
   <div class="achbar"><i id="achfill"></i></div>
@@ -489,16 +517,16 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
 </main>
 <div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p>Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
-<script src="config.js?v=6.2"></script>
-<script src="data.js?v=6.2"></script>
-<script src="days.js?v=6.2"></script>
-<script src="sfx.js?v=6.2"></script>
-<script src="dig.js?v=6.2"></script>
-<script src="api.js?v=6.2"></script>
-<script src="achievements.js?v=6.2"></script>
-<script src="shopdata.js?v=6.2"></script>
-<script src="shop.js?v=6.2"></script>
-<script src="game.js?v=6.2"></script>
+<script src="config.js?v=6.3"></script>
+<script src="data.js?v=6.3"></script>
+<script src="days.js?v=6.3"></script>
+<script src="sfx.js?v=6.3"></script>
+<script src="dig.js?v=6.3"></script>
+<script src="api.js?v=6.3"></script>
+<script src="achievements.js?v=6.3"></script>
+<script src="shopdata.js?v=6.3"></script>
+<script src="shop.js?v=6.3"></script>
+<script src="game.js?v=6.3"></script>
 
 </body>
 </html>
