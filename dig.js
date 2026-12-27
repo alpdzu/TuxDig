@@ -15,12 +15,16 @@ const qs=new URLSearchParams(location.search),AURORA=.12;
 const TODS=[["day",35],["sunrise",15],["sunset",15],["night",35]],PRES=[["none",25],["snow",35],["rain",25],["blizzard",15]];
 const MOONS=["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"];
 const wx={time:qs.get("time")||"random",aurora:qs.get("aurora")==="1"?"on":"auto",precip:qs.get("precip")||"random",moon:qs.get("moon")||"random"};
+// The date where the player is: lights on the trees around New Year, fireworks on the night itself. ?date=12-31 on the address shows them.
+const now_=()=>{const q=/^(\d\d)-(\d\d)$/.exec(qs.get("date")||""),d=new Date();return q?[+q[1],+q[2],0]:[d.getMonth()+1,d.getDate(),d.getHours()]};
+const festive=(()=>{const [m,d]=now_();return m===12&&d>=20||m===1&&d<=5})(),newYear=(()=>{const [m,d,h]=now_();return m===12&&d===31||m===1&&d===1&&h<12})();
 let tod="day",pre="snow",phase=4,night=false,aurora=false,urg=0,noAt=-9999;
 const pick=l=>{let r=Math.random()*l.reduce((a,b)=>a+b[1],0);for(const [v,w] of l)if((r-=w)<0)return v;return l[0][0]};
 function roll(){
   tod=wx.time==="random"?(wx.aurora==="on"?"night":pick(TODS)):wx.time;night=tod==="night";
   pre=wx.precip==="random"?pick(PRES):wx.precip;
   if(night&&wx.aurora==="on"&&(pre==="rain"||pre==="blizzard"))pre="none"; // clouds would hide it
+  if(newYear&&wx.time==="random"){tod="night";night=true;if(wx.precip==="random"&&(pre==="rain"||pre==="blizzard"))pre="none"}
   aurora=night&&(wx.aurora==="on"||(wx.aurora==="auto"&&(pre==="none"||pre==="snow")&&Math.random()<AURORA));
   phase=wx.moon==="random"?Math.floor(Math.random()*8):(+wx.moon||0)%8}
 roll();
@@ -35,7 +39,7 @@ function noteSeen(){let v={};try{v=JSON.parse(localStorage.getItem(SEENK))||{}}c
   if((v.m||[]).length>=8)G("phases");if(["day","sunrise","sunset","night"].every(x=>(v.t||[]).includes(x))&&["none","snow","rain","blizzard"].every(x=>(v.p||[]).includes(x)))G("forecast")}
 // what the penguin wears (set from the shop)
 let look={};
-let gaze=[0,0],penX=0,penY=0,penZ=1; // where the penguin was last drawn, for clicks on him
+let wet=false,gaze=[0,0],penX=0,penY=0,penZ=1; // where the penguin was last drawn, for clicks on him
 const DISTRO={ubuntu:["#e95420","U","#fff"],debian:["#d70a53","D","#fff"],arch:["#1793d1","A","#fff"],fedora:["#3c6eb4","F","#fff"],mint:["#87cf3e","M","#17321a"],gentoo:["#54487a","G","#fff"],suse:["#73ba25","S","#17321a"],manjaro:["#35bf5c","M","#0d2a17"],nixos:["#7ebae4","N","#10263a"],kali:["#367bf0","K","#fff"]};
 const SKINS={default:["#34507e","#2a426a","#f6f3ea"],arctic:["#6f9cc8","#5a86b0","#ffffff"],rose:["#b5587a","#9a4766","#ffeef3"],shadow:["#2b2f3d","#20232f","#c9cbd6"],mint:["#3f9a85","#2f806d","#effcf7"],ember:["#c2562a","#a2441f","#fff0d8"],golden:["#d9a912","#b98c0a","#fff6c8"],lavender:["#8a78c8","#7060ae","#f3effc"],coral:["#e0705a","#c45a46","#fff1ea"],lime:["#78a82a","#638f1f","#f6fbe0"],snow:["#dfe8f2","#c4d1e0","#ffffff"],midnight:["#2a2158","#1f1845","#d9d3ff"],cyber:["#7b2fd0","#5f22a8","#e8ffe6"]};
 const SCARVES={red:["#d9453b"],blue:["#2f6fe0"],green:["#2f9e5b"],yellow:["#f4c430"],purple:["#8a4fd0"],rainbow:["#e0443a","#f29a2e","#f4d03f","#3fae5a","#3a7bd5","#8a4fd0"],candy:["#d9453b","#ffffff","#d9453b","#ffffff"],orange:["#ee7b30"],pink:["#ec6fa8"],teal:["#2aa6a0"],black:["#2b2b33"],tuxedo:["#2b2f3d","#ffffff","#2b2f3d","#ffffff"],sunset:["#ee7b30","#ec6fa8","#8a4fd0"],sea:["#2f6fe0","#ffffff","#2f6fe0","#ffffff"]};
@@ -96,13 +100,22 @@ function ridge(y0,high,seed,wide,c,snow){
   g.fillStyle=snow;g.beginPath();p.forEach(([x,h],i)=>i?g.lineTo(x,y0-h*high):g.moveTo(x,y0-h*high));
   for(let i=p.length-1;i>=0;i--){const [x,h]=p[i];g.lineTo(x,y0-h*high+Math.max(0,h-.42)*high*(.45+.75*hs(i*3+seed)))}g.fill()}
 function pine(x,y,h,c,snow){rect(x-h*.04,y-h*.16,h*.08,h*.16,"#4a3a3a");for(let k=0;k<3;k++){const b=y-h*(.12+k*.26),w=h*(.27-k*.065),t=b-h*.4;poly(c,x-w,b,x,t,x+w,b);poly(snow,x-w*.42,t+(b-t)*.42,x,t,x+w*.42,t+(b-t)*.42,x+w*.12,t+(b-t)*.34,x-w*.1,t+(b-t)*.5)}}
+function lights(x,y,h,i){const t=calm()?0:performance.now()/520;for(let k=0;k<7;k++){const r=k/6,lx=x+Math.sin(k*2.4+i)*h*(.2-r*.12),ly=y-h*(.16+r*.6);g.globalAlpha=.45+.55*Math.abs(Math.sin(t+k*1.7+i));dot(lx,ly,1.5,["#ffd34d","#ff6b5c","#7df9ff","#9dff8a"][(k+i)%4])}g.globalAlpha=1;star(x,y-h*1.02,4,0,"#ffe45c")}
+// Fireworks: each burst is worked out from its number, so nothing has to be remembered between pictures.
+function fireworks(t,y0){
+  g.save();g.beginPath();g.rect(0,0,W,y0);g.clip();const GAP=850,LIFE=2300;
+  for(let n=Math.floor((t-LIFE)/GAP);n<=t/GAP;n++){const age=(t-n*GAP)/LIFE;if(age<0||age>1)continue;const x=W*(.1+.8*hs(n)),y=y0*(.12+.4*hs(n+31)),c=["#ffd34d","#ff7a8a","#7df9ff","#c79bff","#a6ff9a"][Math.floor(hs(n+7)*5)];
+    if(age<.22){const k=age/.22;g.globalAlpha=.8;rect(x-1,y0-(y0-y)*(1-Math.pow(1-k,2)),2,8,"#fff3c4");continue}
+    const k=(age-.22)/.78,r=(1-Math.pow(1-k,3))*y0*(.24+.16*hs(n+3)),m=26;g.strokeStyle=c;g.lineWidth=1.8;g.lineCap="round";
+    for(let i=0;i<m;i++){const a=i/m*Math.PI*2+hs(n+i)*.2,q=r*(.75+.25*hs(n*3+i)),q0=q*(.72+.2*k),f=k*k*y0*.09;g.globalAlpha=Math.pow(1-k,1.3)*(.6+.4*hs(i+Math.floor(t/60)));g.beginPath();g.moveTo(x+Math.cos(a)*q0,y+Math.sin(a)*q0+f*.8);g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q+f);g.stroke()}}
+  g.lineCap="butt";g.restore()}
 function scenery(y0){
   const [far,near,snow,soft]=RIDGE[tod],high=clamp(y0*.5,56,150);
   ridge(y0,high,11,150,far,snow);ridge(y0,high*.62,57,96,near,snow);
   g.fillStyle=soft;g.beginPath();g.moveTo(-10,y0+1);for(let x=-10;x<=W+10;x+=12)g.lineTo(x,y0-3-hill(x/130,23)*high*.2);g.lineTo(W+10,y0+1);g.fill();
   const tree={day:"#2f6b5e",night:"#142a44",sunrise:"#54506f",sunset:"#432f55"}[tod],skip=W*(onMenu?.26:.14);
   if(onMenu&&!calm())for(const [o,v] of [[0,1],[26,1]]){const T=performance.now()/1000,span=W+120,x=((T*9*v+o+W*.62)%span)-60,wob=Math.sin(T*7+o)*.14;g.save();g.translate(x,y0+1);g.rotate(wob);oval(0,-5.5,3.4,5.5,"#22304f");oval(.8,-5,2.1,4,"#f2f0e8");dot(.4,-11,2.7,"#22304f");poly("#f0a03c",2.4,-11.6,5.4,-10.6,2.4,-9.8);g.restore()}
-  for(let i=0;i<Math.round(W/46);i++){const x=hs(i+1300)*W;if(Math.abs(x-W/2)<92||Math.abs(x-skip)<58)continue;pine(x,y0+2,16+hs(i+1330)*20,tree,snow)}}
+  for(let i=0;i<Math.round(W/46);i++){const x=hs(i+1300)*W;if(Math.abs(x-W/2)<92||Math.abs(x-skip)<58)continue;const h=16+hs(i+1330)*20;pine(x,y0+2,h,tree,snow);if(festive)lights(x,y0+2,h,i)}}
 // Northern lights: hanging curtains made of thin columns, each a stretched one pixel gradient.
 const veil=["90,255,190","120,150,255","80,220,255"].map(c=>{const v=document.createElement("canvas");v.width=1;v.height=64;const x=v.getContext("2d"),l=x.createLinearGradient(0,0,0,64);l.addColorStop(0,`rgba(${c},0)`);l.addColorStop(.72,`rgba(${c},.5)`);l.addColorStop(.93,`rgba(${c},.85)`);l.addColorStop(1,`rgba(${c},0)`);x.fillStyle=l;x.fillRect(0,0,1,64);return v});
 function curtains(t,y0){
@@ -259,6 +272,9 @@ function penguin(t,ps,pt){ // y = 0 is the floor the drill touches
   {const w=22/sc.length;sc.forEach((c,k)=>rect(-11+k*w,-43,w+.4,5,c))}
   poly(sc[ci?1:0],6,-40,11,-40,11+sw,-29,6+sw,-29);
   hat(look.hat,t);
+  if(wet){g.strokeStyle="#3a2a1e";g.lineWidth=2;g.beginPath();g.moveTo(17,-30);g.lineTo(17,-104);g.stroke();g.beginPath();g.arc(14,-30,3,0,Math.PI);g.stroke();
+    g.fillStyle="#d9453b";g.beginPath();g.moveTo(-23,-88);g.quadraticCurveTo(-18,-116,17,-118);g.quadraticCurveTo(52,-116,57,-88);for(let k=0;k<5;k++)g.quadraticCurveTo(49-k*16,-96,41-k*16,-88);g.fill();
+    g.fillStyle="#f6f3ea";g.beginPath();g.moveTo(9,-88);g.quadraticCurveTo(6,-108,17,-118);g.quadraticCurveTo(28,-108,25,-88);g.quadraticCurveTo(17,-96,9,-88);g.fill();dot(17,-119,2,"#3a2a1e")}
   if(u2){const n=u3?6:2;for(let k=0;k<n;k++){const ph=((t/(u3?420:760))+k/n)%1;if(u3){const a=-Math.PI/2+(k/n-.5)*3.6;g.globalAlpha=1-ph;drop(Math.cos(a)*(10+ph*20),-54+Math.sin(a)*(8+ph*16),1)}else{g.globalAlpha=1-ph*.8;drop(k?9.5:-9.5,-59+ph*15,.9)}}g.globalAlpha=1}
   if(u3){const b=Math.abs(Math.sin(t/110))*3;g.fillStyle="#d9453b";g.font="bold 20px 'IBM Plex Mono',monospace";g.textAlign="center";g.fillText("!!",26,-66-b);g.textAlign="left"}
   g.restore();
@@ -294,7 +310,7 @@ function draw(t=0){
       if(night||tod!=="day"){const n=night?55:18;g.globalAlpha=(night?1:.5)*(stormy?.25:1);for(let i=0;i<n;i++){g.globalAlpha=(night?.35:.2)*(stormy?.3:1)+(night?.65:.3)*(stormy?.3:1)*Math.abs(Math.sin(t/520+i*1.9));const z=1+hs(i+610)*1.3,sx=hs(i)*W,sy=hs(i+300)*y0*(night?.72:.4);if(night&&i%14===0)star(sx,sy,3.6,0,"#fff");else rect(sx,sy,z,z,"#fff")}g.globalAlpha=1}
       if(night&&!stormy&&!still_){const n=Math.floor(t/11000),k=(t%11000)/800;if(k<1){const x=(.15+hs(n)*.6)*W+k*150,y=(.08+hs(n+7)*.22)*y0+k*54,l=g.createLinearGradient(x-56,y-20,x,y);l.addColorStop(0,"rgba(255,255,255,0)");l.addColorStop(1,`rgba(255,255,255,${.9*Math.sin(k*Math.PI)})`);g.strokeStyle=l;g.lineWidth=1.6;g.beginPath();g.moveTo(x-56,y-20);g.lineTo(x,y);g.stroke()}}
       if(night){moon(W-50,Math.max(y0*.36,64),17,phase,stormy?.35:1);
-        if(aurora)curtains(t,y0)}
+        if(aurora)curtains(t,y0);if(newYear&&!stormy&&!still_)fireworks(t,y0)}
       else{const low=tod!=="day",sx=tod==="sunrise"?W*.28:tod==="sunset"?W*.62:W-60,sy=low?y0-34:Math.max(y0*.3,64),fade=stormy?.35:1;
         g.globalAlpha=.18*fade;dot(sx,sy,low?80:58,low?"#ffb070":"#fff6c0");g.globalAlpha=.3*fade;dot(sx,sy,low?50:38,low?"#ffcf8a":"#fff2a0");g.globalAlpha=fade;dot(sx,sy,low?24:22,tod==="sunset"?"#ff9a4a":low?"#ffd27a":"#ffe45c");g.globalAlpha=1}
       // clouds: bright by day, pink at sunrise and sunset, grey and many in rain and blizzards
@@ -359,8 +375,8 @@ function draw(t=0){
   if(whole&&py_>Y(400)&&px>-99){const l=g.createRadialGradient(px,py_,4,px,py_,120);l.addColorStop(0,"rgba(255,236,170,.26)");l.addColorStop(1,"rgba(255,236,170,0)");rect(px-120,py_-120,240,240,l)} // your lamp, in the dark part
   const pt=t-poseAt;
   penX=mid;penY=py;penZ=whole?PK:Z;
-  if(whole){const dx=px-mid,dy=py_-(py-52*PK),l=Math.hypot(dx,dy)||1,k=px>-99&&onMenu?Math.min(1.7,l/60):0;gaze=[dx/l*k,dy/l*k];
-    g.save();g.translate(mid,py);g.scale(PK,PK);penguin(t,onMenu?pose:"idle",onMenu?pt:0);g.restore();gaze=[0,0]}else{g.save();g.translate(mid,py);g.scale(Z,Z);penguin(t,pose,pt);g.restore()}
+  if(whole){const dx=px-mid,dy=py_-(py-52*PK),l=Math.hypot(dx,dy)||1,k=px>-99&&onMenu?Math.min(1.7,l/60):0;gaze=[dx/l*k,dy/l*k];wet=onMenu&&pre==="rain"&&depth<1;
+    g.save();g.translate(mid,py);g.scale(PK,PK);penguin(t,onMenu?pose:"idle",onMenu?pt:0);g.restore();gaze=[0,0];wet=false}else{g.save();g.translate(mid,py);g.scale(Z,Z);penguin(t,pose,pt);g.restore()}
   // chips, sparkles and shock rings, all relative to the penguin
   bits=bits.filter(b=>b.life>0);for(const b of bits){b.x+=b.vx;b.m+=b.vy;b.vy+=.35;b.life--;rect(mid+b.x*Z,py+b.m*Z,b.r*Z,b.r*Z,b.c)}
   stars=stars.filter(s=>s.life>0);for(const s of stars){s.x+=s.vx;s.m+=s.vy;s.vy+=.12;s.vx*=.98;s.life--;s.rot+=.12;g.globalAlpha=clamp(s.life/25);star(mid+s.x*Z,py+s.m*Z,s.r*Z,s.rot,s.c)}g.globalAlpha=1;

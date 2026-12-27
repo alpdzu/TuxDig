@@ -416,8 +416,8 @@ document.addEventListener("keydown",e=>{
   if(n>=10){n=0;Dig.dance(1800);Ach.grant("honk")}})}
 $("f").onsubmit=e=>{e.preventDefault();if(busy)return;if(Date.now()>=deadline)return finish(null);
   const v=$("a").value.trim().slice(0,60);if(!v)return;$("dym").hidden=true;say("");
+  const p=run[i],hit=match(p,v);if(hit)return finish(hit); // before the jokes: "exit", "sl" and "Damn Small Linux" are real answers to some prompts
   const egg=eggFor(v);if(egg)return runEgg(egg);
-  const p=run[i],hit=match(p,v);if(hit)return finish(hit);
   const close=suggest(p,v);if(close)return offer(close,()=>judge(v));
   judge(v)};
 let paused=0;
