@@ -3,7 +3,7 @@ let SECS=25;const N=7,$=id=>document.getElementById(id);
 const calm=()=>{const c=document.documentElement.dataset.calm;return c==="1"?true:c==="0"?false:matchMedia("(prefers-reduced-motion: reduce)").matches};
 try{const m=localStorage.getItem("tuxdig.motion");if(m==="reduce")document.documentElement.dataset.calm="1";else if(m==="full")document.documentElement.dataset.calm="0"}catch{}
 function countUp(el,to,fmt,ms=600){if(calm()||!to){el.textContent=fmt(to);return}const s=performance.now();(function f(n){const k=Math.min(1,(n-s)/ms);el.textContent=fmt(Math.round(to*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f)})(s)}
-let misses=0,tried=[]; // tried: answers turned down on this prompt
+let misses=0,tried=[],offered=false; // tried: answers turned down on this prompt
 function nope(){Dig.no();if(++misses===5)Ach.grant("notfound");const f=$("f");f.classList.remove("nope");void f.offsetWidth;f.classList.add("nope");Sfx.nope()}
 const plain=s=>s.toLowerCase().replace(/[^a-z0-9+#\[]/g,"");
 const WORD={control:"ctrl",ctl:"ctrl",command:"ctrl",cmd:"ctrl",windows:"super",win:"super",meta:"super",escape:"esc",delete:"del",return:"enter",leftarrow:"left",rightarrow:"right",printscreen:"prtsc"};
@@ -40,7 +40,7 @@ function today(){if(UNLOCK_ALL)return DAYS.length-1;return Math.max(0,Math.floor
 const playable=()=>Math.min(today(),DAYS.length-1);
 async function syncClock(){try{const t0=Date.now(),r=await fetch(location.href.split("#")[0],{method:"HEAD",cache:"no-store"}),t1=Date.now(),d=Date.parse(r.headers.get("date")||"");if(d)skew=d+(t1-t0)/2-t1}catch{}}
 const mem={};
-const fixPts=v=>{if(v&&v.results)v.results.forEach(r=>{r.pts=r.hit?PTS[r.hit.tier]:0});return v}; // points always follow the tier, so saves from the short-lived v5.0 (which counted 100 to 1,000) read correctly
+const fixPts=v=>{if(v&&v.results&&v.results.length>N)v.results.length=N;if(v&&v.results)v.results.forEach(r=>{r.pts=r.hit?PTS[r.hit.tier]:0});return v}; // points always follow the tier, so saves from the short-lived v5.0 (which counted 100 to 1,000) read correctly
 const store={get(d,h=HARD){const k=(h?"h":"")+d;try{return fixPts(JSON.parse(localStorage.getItem(skFor(h)+d)))||fixPts(mem[k])||null}catch{return fixPts(mem[k])||null}},set(d,v,h=HARD){const k=(h?"h":"")+d;mem[k]=v;try{localStorage.setItem(skFor(h)+d,JSON.stringify(v))}catch{}}};
 let run,day,i,results,deadline,timer,label,doneAt,shownDay=-1;
 function show(id){document.body.classList.toggle("home",id==="home");if(!["home","play","reveal","end"].includes(id))Dig.hide();document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop","set","statpg","rankpg"].forEach(s=>$(s).hidden=s!==id)}
@@ -120,7 +120,7 @@ function noteText(){
   const at=FIRST+(t+1)*864e5,ms=Math.max(0,at-nowMs()),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);
   const clock=new Date(at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
   return `Day ${t+2} unlocks in ${h?h+" h ":""}${m} min, at ${clock} your time.`}
-function home(){clearInterval(timer);show("home");$("logbox").hidden=true;$("hud").textContent="";
+function home(){clearInterval(timer);$("leave").hidden=true;show("home");$("logbox").hidden=true;$("hud").textContent="";
   const now=playable(),s=store.get(now),done=s&&s.results.length===N,b=$("today");shownDay=now;Dig.menu(s?s.results:[],stats().best);
   b.textContent=done?`See Day ${now+1} · ${total(s.results)} m`:s?`Resume Day ${now+1}`:`Play Day ${now+1}`;
   b.className="main big"+(done?" done":"");b.onclick=()=>start(now);
@@ -151,7 +151,7 @@ function logLine(k,{hit,pts}){
   li.append(a,b);$("log").append(li);$("logbox").hidden=false}
 function ask(){
   show("play");Dig.show(results);const p=run[i];$("hud").textContent=label;$("num").textContent=`Prompt ${i+1} of ${N}`;$("q").textContent=p.q;$("hint").textContent=p.hint;
-  misses=0;tried=[];lastUrg=0;$("a").value="";quiet();$("a").focus();if(!deadline)deadline=Date.now()+SECS*1000;save();clearInterval(timer);timer=setInterval(tick,100);tick()}
+  misses=0;tried=[];offered=false;lastUrg=0;$("a").value="";quiet();$("a").focus();if(!deadline)deadline=Date.now()+SECS*1000;save();clearInterval(timer);timer=setInterval(tick,100);tick()}
 let lastSec=-1,lastUrg=0;
 const urgOf=left=>{const f=left/(SECS*1000);return f<=.12?3:f<=.28?2:f<=.6?1:0}; // foot tapping, sweating, panic
 function tick(){
@@ -260,7 +260,7 @@ ${examples}
 Reply with only JSON: {"valid": true or false, "name": "correct spelling", "typo": true or false, "rarity": 1-5, "reason": "under 12 words, only if invalid"}`}
 function offer(hit,onNo){
   $("dym").hidden=false;$("dymtext").textContent=`Did you mean "${hit.name}"?`;
-  deadline=Math.max(deadline,Date.now()+6000);save(); // leave time to decide
+  if(!offered){offered=true;deadline=Math.max(deadline,Date.now()+6000);save()} // leave time to decide, but only once a prompt, or typos would stop the clock
   $("yes").onclick=()=>{quiet();Ach.grant("typo");finish(hit)};
   $("no").onclick=()=>{quiet();$("a").focus();onNo()};
   $("yes").focus()}
@@ -393,22 +393,22 @@ document.addEventListener("keydown",e=>{
   if(n>=10){n=0;Dig.dance(1800);Ach.grant("honk")}})}
 $("f").onsubmit=e=>{e.preventDefault();if(busy)return;if(Date.now()>=deadline)return finish(null);
   const v=$("a").value.trim().slice(0,60);if(!v)return;$("dym").hidden=true;say("");
+  const p=run[i],hit=match(p,v);if(hit)return finish(hit); // before the jokes: "exit", "sl" and "Damn Small Linux" are real answers to some prompts
   const egg=eggFor(v);if(egg)return runEgg(egg);
-  const p=run[i],hit=match(p,v);if(hit)return finish(hit);
   const close=suggest(p,v);if(close)return offer(close,()=>judge(v));
   judge(v)};
 let paused=0;
-function openLeave(){if(paused)return;paused=Math.max(0,deadline-Date.now());clearInterval(timer);$("leave").hidden=false;$("stay").focus()}
-function closeLeave(){$("leave").hidden=true;if(!paused&&paused!==0)return;deadline=Date.now()+paused;paused=0;save();clearInterval(timer);timer=setInterval(tick,100);tick();$("a").focus()}
+function openLeave(){if(!$("leave").hidden||!deadline)return;paused=Math.max(0,deadline-Date.now());clearInterval(timer);$("leave").hidden=false;$("stay").focus()}
+function closeLeave(){if($("leave").hidden)return;$("leave").hidden=true;deadline=Date.now()+paused;paused=0;save();clearInterval(timer);timer=setInterval(tick,100);tick();$("a").focus()}
 $("back").onclick=()=>{if(busy)return;openLeave()};
 $("stay").onclick=closeLeave;
 $("goback").onclick=()=>{$("leave").hidden=true;paused=0;quiet();home()};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("leave").hidden)closeLeave()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("leave").hidden){e.preventDefault();closeLeave()}});
 document.addEventListener("keydown",e=>{ // keyboard shortcuts
   if(e.ctrlKey||e.metaKey||e.defaultPrevented||!$("egg").hidden)return;
   const body=document.body,play=body.classList.contains("playing"),typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName),home_=!$("home").hidden;
   if(!$("leave").hidden)return;
-  if(e.key==="Escape"){if(play){if(!busy&&!$("back").hidden)e.preventDefault(),$("back").click()}else if(!home_&&$("fb").hidden){e.preventDefault();home()}return}
+  if(e.key==="Escape"){if(play){e.preventDefault();if(!busy&&body.classList.contains("asking"))$("back").click()}else if(!home_&&$("fb").hidden){e.preventDefault();home()}return}
   if(e.altKey&&!e.shiftKey){const k=e.key.toLowerCase();
     if(k==="s"&&play&&!busy){e.preventDefault();$("skip").click()}
     else if(k==="m"){e.preventDefault();$("snd").click()}
