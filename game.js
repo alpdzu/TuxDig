@@ -121,7 +121,7 @@ function noteText(){
   const clock=new Date(at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
   return `Day ${t+2} unlocks in ${h?h+" h ":""}${m} min, at ${clock} your time.`}
 function home(){clearInterval(timer);show("home");$("logbox").hidden=true;$("hud").textContent="";
-  const now=playable(),s=store.get(now),done=s&&s.results.length===N,b=$("today");shownDay=now;Dig.menu(s?s.results:[]);
+  const now=playable(),s=store.get(now),done=s&&s.results.length===N,b=$("today");shownDay=now;Dig.menu(s?s.results:[],stats().best);
   b.textContent=done?`See Day ${now+1} · ${total(s.results)} m`:s?`Resume Day ${now+1}`:`Play Day ${now+1}`;
   b.className="main big"+(done?" done":"");b.onclick=()=>start(now);
   $("olderbtn").hidden=now===0;$("older").hidden=true;$("olderbtn").setAttribute("aria-expanded","false");$("olderbtn").textContent="Play older days";

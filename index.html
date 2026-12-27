@@ -79,6 +79,9 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
 button.icon{font:400 14px/20px var(--mono);padding:5px 12px;background:transparent;color:var(--dim)}
 button.icon:not(:disabled):hover{color:var(--fg)}
 
+/* behind the text: the same layers of ground he digs through, as faint lines */
+body::before{content:"";position:fixed;z-index:-1;left:0;right:0;bottom:0;height:320px;pointer-events:none;background:var(--line);opacity:.55;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='320' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M0 24q75 -10 150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0'/%3E%3Cpath d='M0 58q150 -16 300 0t300 0t300 0t300 0'/%3E%3Cpath d='M0 86q50 -8 100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0'/%3E%3Cpath d='M0 130q100 -18 200 0t200 0t200 0t200 0t200 0t200 0'/%3E%3Cpath d='M0 168q150 -10 300 0t300 0t300 0t300 0'/%3E%3Cpath d='M0 204q75 -14 150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0'/%3E%3Cpath d='M0 250q150 -20 300 0t300 0t300 0t300 0'/%3E%3Cpath d='M0 292q100 -8 200 0t200 0t200 0t200 0t200 0t200 0'/%3E%3Cpath d='M40 100h20l4 4v20h-24zM45 100v8h12v-8M44 124v-9h15v9'/%3E%3Cpath d='M700 226h34M708 219v14M715 217v18M722 219v14M734 226l8-6 7 6-7 6zM700 226l-8-7v14z'/%3E%3Cpath d='M980 142h34v24h-34zM985 147h24v14h-24zM989 172h16'/%3E%3C/svg%3E") 0 0/1200px 320px repeat-x,linear-gradient(transparent,#000);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='320' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M0 24q75 -10 150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0'/%3E%3Cpath d='M0 58q150 -16 300 0t300 0t300 0t300 0'/%3E%3Cpath d='M0 86q50 -8 100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0'/%3E%3Cpath d='M0 130q100 -18 200 0t200 0t200 0t200 0t200 0t200 0'/%3E%3Cpath d='M0 168q150 -10 300 0t300 0t300 0t300 0'/%3E%3Cpath d='M0 204q75 -14 150 0t150 0t150 0t150 0t150 0t150 0t150 0t150 0'/%3E%3Cpath d='M0 250q150 -20 300 0t300 0t300 0t300 0'/%3E%3Cpath d='M0 292q100 -8 200 0t200 0t200 0t200 0t200 0t200 0'/%3E%3Cpath d='M40 100h20l4 4v20h-24zM45 100v8h12v-8M44 124v-9h15v9'/%3E%3Cpath d='M700 226h34M708 219v14M715 217v18M722 219v14M734 226l8-6 7 6-7 6zM700 226l-8-7v14z'/%3E%3Cpath d='M980 142h34v24h-34zM985 147h24v14h-24zM989 172h16'/%3E%3C/svg%3E") 0 0/1200px 320px repeat-x,linear-gradient(transparent,#000);-webkit-mask-composite:source-in;mask-composite:intersect}
+
 /* the scene */
 #scene{position:relative;border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden}
 #scene canvas{display:block;width:100%;height:100%}
@@ -207,7 +210,7 @@ input:focus-visible{outline:none}
 .bars .bar{flex:1 1 0;min-width:4px;max-width:32px;background:var(--dim);border:0;border-radius:0 0 2px 2px;position:relative;left:auto;right:auto;bottom:auto;padding:0;min-height:2px}
 .bars .bar.best{background:var(--accent)}
 .bars .bar span{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font:400 12px/16px var(--mono);color:var(--dim)}
-.trow{display:grid;grid-template-columns:minmax(120px,240px) 1fr 40px;gap:12px;align-items:center;font:400 14px/20px var(--mono);margin:8px 0}
+.trow{display:grid;grid-template-columns:minmax(120px,256px) 1fr 40px;gap:12px;align-items:center;font:400 14px/20px var(--mono);margin:8px 0}
 .trow i{display:block;height:8px;border-radius:2px;min-width:2px}
 .trow em{font-style:normal;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
 
@@ -280,6 +283,14 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 
 /* motion: short, one curve, and nothing loops except the scene */
 #play:not([hidden]) .card,#reveal:not([hidden]) .card,#dug:not([hidden]),#next:not([hidden]){animation:rise .3s var(--ease)}
+#home:not([hidden])>*,main>section:not(.over):not(#home):not([hidden]){animation:rise .36s var(--ease) both}
+#home>:nth-child(2){animation-delay:40ms}#home>:nth-child(3){animation-delay:80ms}#home>:nth-child(n+4){animation-delay:120ms}
+.ruler li::before{transform-origin:left;animation:tick .5s var(--ease) both;animation-delay:calc(160ms + var(--m)*4ms)}
+#end .qrow{animation:rise .36s var(--ease) both}#end .qbar i,.trow i,.achbar i,.rk .meter i{transform-origin:left;animation:tick .7s var(--ease) both .2s}
+#end .qrow:nth-child(2){animation-delay:50ms}#end .qrow:nth-child(3){animation-delay:.1s}#end .qrow:nth-child(4){animation-delay:.15s}#end .qrow:nth-child(5){animation-delay:.2s}#end .qrow:nth-child(6){animation-delay:.25s}#end .qrow:nth-child(7){animation-delay:.3s}
+.bars .bar{transform-origin:top;animation:sink .6s var(--ease) both}
+@keyframes tick{from{transform:scaleX(0)}}
+@keyframes sink{from{transform:scaleY(0)}}
 .nope{animation:nope .3s var(--ease)}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 @keyframes nope{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
@@ -478,16 +489,16 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
 </main>
 <div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p>Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
-<script src="config.js?v=6.1"></script>
-<script src="data.js?v=6.1"></script>
-<script src="days.js?v=6.1"></script>
-<script src="sfx.js?v=6.1"></script>
-<script src="dig.js?v=6.1"></script>
-<script src="api.js?v=6.1"></script>
-<script src="achievements.js?v=6.1"></script>
-<script src="shopdata.js?v=6.1"></script>
-<script src="shop.js?v=6.1"></script>
-<script src="game.js?v=6.1"></script>
+<script src="config.js?v=6.2"></script>
+<script src="data.js?v=6.2"></script>
+<script src="days.js?v=6.2"></script>
+<script src="sfx.js?v=6.2"></script>
+<script src="dig.js?v=6.2"></script>
+<script src="api.js?v=6.2"></script>
+<script src="achievements.js?v=6.2"></script>
+<script src="shopdata.js?v=6.2"></script>
+<script src="shop.js?v=6.2"></script>
+<script src="game.js?v=6.2"></script>
 
 </body>
 </html>

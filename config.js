@@ -3,6 +3,7 @@
 // MAJOR goes up for something big: a new week of questions, a redesign, or a change to how scoring works.
 // 1.0 launch  1.1 menu button and cleanup  1.2 sounds that grow with rarity
 // 2.6 more answers for days 1-7
+// 6.2 new mountains, sky and light in the scene, names for the buried things, a best-day flag, softer page changes
 // 6.1 the menu sits in the middle of the left half on wide screens
 // 6.0 a seventh week of questions (days 42 to 48), offline play, suggest a rejected answer from the results
 // 5.9 the penguin on the menu, a depth ruler, and a calmer look everywhere
@@ -43,7 +44,7 @@
 // 2.1 What's new page
 // 2.0 second week of questions, play-any-day menu, stats and streaks, share card, icon, leaderboard and suggestions
 window.DEEPROOT={
-  version:"6.1",
+  version:"6.2",
   launch:"2026-12-16", // Day 1 is this date (year-month-day), counted in UTC. A new day starts at midnight UTC for everyone.
   unlockAll:false,     // true opens every day at once, handy for testing
   supabaseUrl:"https://ujphstqupaajgltovpny.supabase.co",      // online database for the leaderboard and answer suggestions (see setup.sql). Leave empty to turn both off.

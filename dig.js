@@ -7,6 +7,7 @@ let depth=0,marks=[],raf=0,whole=false,W=0,H=0,S=3,Z=1,shake=0,punch=0,flash=0;
 // On the menu the scene shows where today's run left the penguin: the whole shaft in a tall panel (menu), or a live strip on a phone.
 // top0 is where the snow line sits in a whole view, K the scale of buried things there, PK the penguin's.
 let onMenu=false,menu=false,top0=50,K=.55,PK=.6,lastDraw=0,fresh=true;
+let best=0,hits=[],px=-999,py_=-999; // the menu's best-day flag, and the buried things under the pointer
 let bits=[],stars=[],rings=[],conf=[],glints=[],anim=null,pose="idle",poseAt=0,react=0,lastDepthSound=0;
 // Weather: a run (a day's seven prompts) gets a time of day, some precipitation and, at night, a moon phase. All of it is random.
 // The /test page can change everything, and so can ?time=sunrise&precip=rain&moon=4&aurora=1 on the address.
@@ -56,9 +57,9 @@ const star=(x,y,r,rot,c)=>{g.save();g.translate(x,y);g.rotate(rot);g.fillStyle=c
 function find(kind,x,y,tilt){
   g.save();g.translate(x,y);g.rotate(tilt);
   if(kind==="floppy"){rect(-13,-13,26,26,"#2f5fd0");rect(-7,-13,14,10,"#c9d3e0");rect(1,-11,4,6,"#2f5fd0");rect(-9,2,18,11,"#f4f1e6");rect(-7,5,14,1,"#8b93a5");rect(-7,8,14,1,"#8b93a5")}
-  else if(kind==="crt"){rect(-20,-18,40,30,"#c8bea0");rect(-15,-14,30,21,"#10231a");rect(-12,-10,13,2,"#6dff9a");rect(-12,-6,7,2,"#6dff9a");rect(-9,12,18,5,"#a99f83");rect(-17,17,34,5,"#c8bea0")}
+  else if(kind==="crt"){rect(-20,-18,40,30,"#c8bea0");rect(-15,-14,30,21,"#10231a");rect(-12,-10,13,2,"#6dff9a");rect(-12,-6,7,2,"#6dff9a");if((performance.now()+x*37)%1100<620)rect(-3,-6,3,2,"#6dff9a");rect(-9,12,18,5,"#a99f83");rect(-17,17,34,5,"#c8bea0")}
   else if(kind==="tower"){rect(-12,-22,24,44,"#bdb59a");rect(-8,-17,16,4,"#4d4a40");rect(-8,-10,16,4,"#4d4a40");dot(0,8,3,"#e0533d");rect(-8,15,16,1,"#4d4a40");rect(-8,18,16,1,"#4d4a40")}
-  else if(kind==="tape"){dot(0,0,17,"#8a94a6");dot(0,0,12,"#4a3328");dot(0,0,5,"#dfe4ec");for(let a=0;a<3;a++)dot(Math.cos(a*2.1)*9,Math.sin(a*2.1)*9,2.5,"#dfe4ec")}
+  else if(kind==="tape"){dot(0,0,17,"#8a94a6");dot(0,0,12,"#4a3328");dot(0,0,5,"#dfe4ec");g.rotate(calm()?0:performance.now()/2600);for(let a=0;a<3;a++)dot(Math.cos(a*2.1)*9,Math.sin(a*2.1)*9,2.5,"#dfe4ec")}
   else if(kind==="cd"){dot(0,0,14,"#cfd8e6");poly("#a9c7f0",0,0,13,-6,14,3);poly("#e8b8e0",0,0,-13,6,-14,-3);dot(0,0,4,"#39405a")}
   else if(kind==="card"){rect(-22,-10,44,20,"#e6d3a3");for(let i=0;i<18;i++)rect(-19+(i%9)*4.5,-6+((i*7)%4)*4,2,3,"#5a4a2a")}
   else if(kind==="mouse"){oval(0,0,10,14,"#c8bea0");rect(-1,-13,2,11,"#6f6857");g.strokeStyle="#6f6857";g.lineWidth=2;g.beginPath();g.moveTo(0,-14);g.quadraticCurveTo(12,-26,22,-18);g.stroke()}
@@ -70,10 +71,44 @@ function fish(){g.strokeStyle="rgba(255,255,255,.6)";g.lineWidth=2;g.beginPath()
 function crystal(x,y,s,c,p){g.globalAlpha=.14+.16*p;dot(x,y-s,s*2.2,c);g.globalAlpha=1;
   poly(c,x-s*.5,y,x-s*.2,y-s*1.5,x+s*.1,y);poly(c,x-s*.1,y,x+s*.35,y-s*2.1,x+s*.7,y);poly(c,x+s*.4,y,x+s*.75,y-s*1.1,x+s,y);
   g.globalAlpha=.5;poly("#fff",x+s*.35,y-s*2.1,x+s*.5,y-s*.6,x+s*.2,y-s*.4);g.globalAlpha=1}
+// The far mountains: two jagged ridges with snow on the high parts, then soft hills. Colours follow the time of day.
+const RIDGE={day:["#a9c6e6","#6f97cc","#f4f9ff","#dfeaf6"],night:["#2f4478","#22335f","#8fa6d4","#5f77a8"],sunrise:["#b58fb4","#6e5f9b","#ffe3d6","#f0d3d6"],sunset:["#a45a92","#5d3f7c","#ffc9a8","#e0b3bf"]};
+const hill=(k,seed)=>{const i=Math.floor(k),f=k-i,u=f*f*(3-2*f);return hs(i+seed)*(1-u)+hs(i+1+seed)*u};
+function ridge(y0,high,seed,wide,c,snow){
+  const p=[];for(let x=-10;x<=W+10;x+=7){const k=x/wide,h=Math.pow(hill(k,seed),1.5)*.72+hill(k*2.7,seed+40)*.2+hill(k*9,seed+80)*.08;p.push([x,h])}
+  g.fillStyle=c;g.beginPath();g.moveTo(-10,y0+1);for(const [x,h] of p)g.lineTo(x,y0-h*high);g.lineTo(W+10,y0+1);g.fill();
+  g.fillStyle=snow;g.beginPath();p.forEach(([x,h],i)=>i?g.lineTo(x,y0-h*high):g.moveTo(x,y0-h*high));
+  for(let i=p.length-1;i>=0;i--){const [x,h]=p[i];g.lineTo(x,y0-h*high+Math.max(0,h-.42)*high*(.45+.75*hs(i*3+seed)))}g.fill()}
+function pine(x,y,h,c,snow){rect(x-h*.04,y-h*.16,h*.08,h*.16,"#4a3a3a");for(let k=0;k<3;k++){const b=y-h*(.12+k*.26),w=h*(.27-k*.065),t=b-h*.4;poly(c,x-w,b,x,t,x+w,b);poly(snow,x-w*.42,t+(b-t)*.42,x,t,x+w*.42,t+(b-t)*.42,x+w*.12,t+(b-t)*.34,x-w*.1,t+(b-t)*.5)}}
+function scenery(y0){
+  const [far,near,snow,soft]=RIDGE[tod],high=clamp(y0*.5,56,150);
+  ridge(y0,high,11,150,far,snow);ridge(y0,high*.62,57,96,near,snow);
+  g.fillStyle=soft;g.beginPath();g.moveTo(-10,y0+1);for(let x=-10;x<=W+10;x+=12)g.lineTo(x,y0-3-hill(x/130,23)*high*.2);g.lineTo(W+10,y0+1);g.fill();
+  const tree={day:"#2f6b5e",night:"#142a44",sunrise:"#54506f",sunset:"#432f55"}[tod],skip=W*(onMenu?.26:.14);
+  for(let i=0;i<Math.round(W/46);i++){const x=hs(i+1300)*W;if(Math.abs(x-W/2)<92||Math.abs(x-skip)<58)continue;pine(x,y0+2,16+hs(i+1330)*20,tree,snow)}}
+// Northern lights: hanging curtains made of thin columns, each a stretched one pixel gradient.
+const veil=["90,255,190","120,150,255","80,220,255"].map(c=>{const v=document.createElement("canvas");v.width=1;v.height=64;const x=v.getContext("2d"),l=x.createLinearGradient(0,0,0,64);l.addColorStop(0,`rgba(${c},0)`);l.addColorStop(.72,`rgba(${c},.5)`);l.addColorStop(.93,`rgba(${c},.85)`);l.addColorStop(1,`rgba(${c},0)`);x.fillStyle=l;x.fillRect(0,0,1,64);return v});
+function curtains(t,y0){
+  g.save();g.beginPath();g.rect(0,0,W,y0);g.clip();g.globalCompositeOperation="screen";
+  veil.forEach((v,r)=>{const T=t/(2600+r*700);for(let x=-6;x<W+6;x+=5){const q=x/W*5+r*3.1,fold=Math.sin(q+T)+.5*Math.sin(q*2.3-T*1.4),y=y0*(.44+.1*r)+fold*y0*.075,
+    a=(.18+.34*hill(x/46+T*1.6,r*31)+.2*hill(x/9-T*2,r*17+5))*clamp(1.15-Math.abs(x/W-.5-.18*Math.sin(T*.5+r))*1.7),h=y0*(.26+.22*hill(x/70+T,r*13+90));
+    if(a>.02){g.globalAlpha=a;g.drawImage(v,x,y-h,5.5,h)}}});
+  g.restore()}
+// What the buried things are. Point at one on the menu or the results to read it.
+const NAMES={floppy:["3.5 inch floppy","1.44 MB, enough for a rescue disk"],mouse:["Ball mouse","The ball collected all the dust"],cd:["Live CD","Boots without installing anything"],keyboard:["Old keyboard","From before the Super key"],crt:["CRT monitor","Best viewed at 80 by 25"],
+  tape:["Tape reel","tar is short for tape archive"],card:["Punch card","80 columns, like a classic terminal"],tower:["Beige tower","Linux began on a 386 PC"],fish:["Fish bones","Somebody's lunch"]};
+let under0=null;
+const under=()=>{let b=null,d=26;for(const h of hits){const k=Math.hypot(h.x-px,h.y-py_);if(k<d){d=k;b=h}}return b};
+function nameTag(h){
+  const [a,b]=NAMES[h.kind];g.textBaseline="middle";g.textAlign="left";g.font="500 14px 'IBM Plex Mono',monospace";const w1=g.measureText(a).width;g.font="400 12px 'IBM Plex Mono',monospace";
+  const w=Math.max(w1,g.measureText(b).width)+24,x=clamp(h.x-w/2,8,W-w-8),y=h.y>86?h.y-26*K-56:h.y+26*K+8;
+  g.fillStyle="#17213a";g.beginPath();if(g.roundRect)g.roundRect(x,y,w,48,8);else g.rect(x,y,w,48);g.fill();
+  g.font="500 14px 'IBM Plex Mono',monospace";g.fillStyle="#fff";g.fillText(a,x+12,y+16);g.font="400 12px 'IBM Plex Mono',monospace";g.fillStyle="#b9c4de";g.fillText(b,x+12,y+34)}
 function igloo(x,y){oval(x,y+1,44,5,"rgba(20,40,80,.25)");g.fillStyle="#f6fbff";g.beginPath();g.arc(x,y,36,Math.PI,0);g.fill();
   g.strokeStyle="rgba(120,160,200,.7)";g.lineWidth=1.4;for(const yy of[-12,-24]){const hw=Math.sqrt(36*36-yy*yy);g.beginPath();g.moveTo(x-hw,y+yy);g.lineTo(x+hw,y+yy);g.stroke()}
   for(const [vx,yy] of[[-18,-6],[0,-6],[18,-6],[-9,-18],[9,-18]]){g.beginPath();g.moveTo(x+vx,y+yy);g.lineTo(x+vx,y+yy-12);g.stroke()}
-  g.fillStyle="#1d3350";g.beginPath();g.arc(x,y-14,9,Math.PI,0);g.rect(x-9,y-14,18,14);g.fill()}
+  if(night){const l=g.createRadialGradient(x,y-10,2,x,y-10,46);l.addColorStop(0,"rgba(255,196,110,.55)");l.addColorStop(1,"rgba(255,196,110,0)");rect(x-46,y-56,92,56,l)}
+  g.fillStyle=night?"#ffc873":"#1d3350";g.beginPath();g.arc(x,y-14,9,Math.PI,0);g.rect(x-9,y-14,18,14);g.fill()}
 function drop(x,y,k=1){g.fillStyle="#7ec8ff";g.beginPath();g.moveTo(x,y-3.4*k);g.quadraticCurveTo(x+2.6*k,y,x,y+2.4*k);g.quadraticCurveTo(x-2.6*k,y,x,y-3.4*k);g.fill()}
 function hat(kind,t){
   if(kind==="beanie"){g.fillStyle="#d9453b";g.beginPath();g.arc(0,-56,12.5,Math.PI,0);g.fill();rect(-13,-58,26,4,"#a8322a");dot(0,-69,4,"#fff")}
@@ -246,12 +281,10 @@ function draw(t=0){
     stops.forEach(([o,c])=>sky.addColorStop(o,c));rect(-10,-10,W+20,y0+11,sky);
     const stormy=pre==="rain"||pre==="blizzard";
     if((!whole||menu)&&y0>40){
-      if(night||tod!=="day"){const n=night?55:18;g.globalAlpha=(night?1:.5)*(stormy?.25:1);for(let i=0;i<n;i++){g.globalAlpha=(night?.35:.2)*(stormy?.3:1)+(night?.65:.3)*(stormy?.3:1)*Math.abs(Math.sin(t/520+i*1.9));rect(hs(i)*W,hs(i+300)*y0*(night?.72:.4),1.7,1.7,"#fff")}g.globalAlpha=1}
+      if(night||tod!=="day"){const n=night?55:18;g.globalAlpha=(night?1:.5)*(stormy?.25:1);for(let i=0;i<n;i++){g.globalAlpha=(night?.35:.2)*(stormy?.3:1)+(night?.65:.3)*(stormy?.3:1)*Math.abs(Math.sin(t/520+i*1.9));const z=1+hs(i+610)*1.3,sx=hs(i)*W,sy=hs(i+300)*y0*(night?.72:.4);if(night&&i%14===0)star(sx,sy,3.6,0,"#fff");else rect(sx,sy,z,z,"#fff")}g.globalAlpha=1}
+      if(night&&!stormy&&!still_){const n=Math.floor(t/11000),k=(t%11000)/800;if(k<1){const x=(.15+hs(n)*.6)*W+k*150,y=(.08+hs(n+7)*.22)*y0+k*54,l=g.createLinearGradient(x-56,y-20,x,y);l.addColorStop(0,"rgba(255,255,255,0)");l.addColorStop(1,`rgba(255,255,255,${.9*Math.sin(k*Math.PI)})`);g.strokeStyle=l;g.lineWidth=1.6;g.beginPath();g.moveTo(x-56,y-20);g.lineTo(x,y);g.stroke()}}
       if(night){moon(W-50,Math.max(y0*.36,64),17,phase,stormy?.35:1);
-        if(aurora){g.save();g.beginPath();g.rect(0,0,W,y0);g.clip();g.lineJoin="round";
-          ["90,255,190","150,120,255","80,220,255"].forEach((col,r)=>{for(const [lw,a] of[[34,.07],[16,.1],[5,.16]]){g.strokeStyle=`rgba(${col},${a})`;g.lineWidth=lw;g.beginPath();
-            for(let x=-10;x<=W+10;x+=12){const y=y0*(.2+.1*r)+Math.sin(x/(110+r*30)+t/(1700+r*500)+r*2)*(14+r*5)+Math.sin(x/37+t/900)*3;x===-10?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}});
-          g.restore()}}
+        if(aurora)curtains(t,y0)}
       else{const low=tod!=="day",sx=tod==="sunrise"?W*.28:tod==="sunset"?W*.62:W-60,sy=low?y0-34:Math.max(y0*.3,64),fade=stormy?.35:1;
         g.globalAlpha=.18*fade;dot(sx,sy,low?80:58,low?"#ffb070":"#fff6c0");g.globalAlpha=.3*fade;dot(sx,sy,low?50:38,low?"#ffcf8a":"#fff2a0");g.globalAlpha=fade;dot(sx,sy,low?24:22,tod==="sunset"?"#ff9a4a":low?"#ffd27a":"#ffe45c");g.globalAlpha=1}
       // clouds: bright by day, pink at sunrise and sunset, grey and many in rain and blizzards
@@ -260,8 +293,7 @@ function draw(t=0){
           oval(cx,cy,34*sc,10*sc,col);oval(cx-18*sc,cy+3*sc,22*sc,8*sc,col);oval(cx+20*sc,cy+3*sc,24*sc,8*sc,col);oval(cx+4*sc,cy-7*sc,20*sc,9*sc,col)}g.globalAlpha=1}}
     if(pre==="rain")rect(-10,-10,W+20,y0+11,night?"rgba(10,14,30,.4)":"rgba(70,82,104,.42)");
     if(pre==="blizzard")rect(-10,-10,W+20,y0+11,night?"rgba(150,165,190,.32)":"rgba(225,232,242,.5)");
-    poly({day:"#7fa4d4",night:"#34497f",sunrise:"#6e5f9b",sunset:"#6a4a86"}[tod],-10,y0,W*.1,y0-60,W*.28,y0-20,W*.45,y0-78,W*.62,y0-26,W*.8,y0-64,W+10,y0);
-    poly(tod==="sunrise"||tod==="sunset"?"#fbe6e2":"#eaf3fb",-10,y0,W*.18,y0-34,W*.36,y0);poly(tod==="sunrise"||tod==="sunset"?"#f2d8d6":"#dbe9f6",W*.62,y0,W*.8,y0-26,W+10,y0);
+    if(!whole||menu)scenery(y0);
     if(!whole||menu){igloo(W*(onMenu?.26:.14),y0);
       if(y0>10&&pre!=="none"){ // falls from the top of the screen and stops at the snow line, never inside the ice
         const hg=y0-3,fade=menu?1:clamp(1-depth/80);g.save();g.beginPath();g.rect(0,0,W,y0-1);g.clip();
@@ -279,6 +311,11 @@ function draw(t=0){
   rect(-10,y0,W+20,H+20-y0+Math.max(0,Y(700)-H),earth);
   {const tc=night?"8,14,44,.42":tod==="sunrise"?"255,150,100,.22":tod==="sunset"?"255,120,70,.26":pre==="rain"?"40,52,78,.2":"";
     if(tc&&(!whole||menu)&&y0<H){const th=g.createLinearGradient(0,y0,0,y0+140*S),[r,gg,b,a]=tc.split(",");th.addColorStop(0,`rgba(${r},${gg},${b},${a})`);th.addColorStop(1,`rgba(${r},${gg},${b},0)`);rect(-10,y0,W+20,140*S,th)}}
+  if(menu||!whole){ // light falls into the ice, and the snow on top is not a ruler line
+    const y1=Y(menu?330:120),lit={day:.2,sunrise:.15,sunset:.15,night:aurora?.1:.05}[tod]*(pre==="rain"||pre==="blizzard"?.35:1);
+    if(y1>0&&y0<H){const l=g.createLinearGradient(0,y0,0,y1),c=night?"150,255,220":tod==="day"?"255,255,255":"255,214,170";l.addColorStop(0,`rgba(${c},${lit})`);l.addColorStop(1,`rgba(${c},0)`);
+      for(let i=0;i<6;i++){const x=(hs(i+1200)*1.2-.1)*W+Math.sin(t/4200+i*2)*14,w=18+hs(i+1220)*46,d=(y1-y0)*.34;g.globalAlpha=.55+.45*Math.sin(t/2300+i*1.7);poly(l,x,y0,x+w,y0,x+w*1.7-d,y1,x-d,y1)}g.globalAlpha=1}
+    if(y0>-20&&y0<H+20){const m=clamp;g.fillStyle={day:"#f8fcff",night:"#aebfe0",sunrise:"#ffeadf",sunset:"#f6d3c8"}[tod];g.beginPath();g.moveTo(-10,y0+7);for(let x=-10;x<=W+10;x+=8)g.lineTo(x,y0-hill(x/54,71)*7*m((Math.abs(x-mid)-R-14)/40));for(let x=W+10;x>=-10;x-=8)g.lineTo(x,y0+3+hill(x/38,77)*6);g.fill()}}
   if(!whole){
     for(let i=0;i<90;i++){const m=14+hs(i)*432,y=Y(m);if(y<-8||y>H+8)continue;const tw=Math.sin(t/420+i*2.3);if(tw<.45)continue;star(hs(i+40)*W,y,1.8+tw*2.4,0,"rgba(255,255,255,.9)")}
     for(let i=0;i<180;i++){const m=60+((i*97)%380),x=(i*211)%Math.max(W,1),y=Y(m);if(y<-8||y>H+8)continue;g.globalAlpha=.3;poly("#fff",x,y,x+14,y-5,x+9,y+3);g.globalAlpha=1}
@@ -289,12 +326,14 @@ function draw(t=0){
     poly("#4f8fbf",x,y-2,x+w*2,y-2,x+w,y+h);g.globalAlpha=.4;poly("#bfe9ff",x+w*.35,y-2,x+w*.95,y-2,x+w,y+h*.75);g.globalAlpha=1;
     if(h>34*(whole?K:Z)){const gl=.5+.5*Math.sin(t/500+k*1.9);g.globalAlpha=gl*.9;star(x+w,y+h,4*(whole?K:Z),0,"#e8fbff");g.globalAlpha=1}}
   deepLayer(t,Y);
-  for(const [m,side,off] of FOSSILS){const y=Y(m);if(y>-20&&y<H+20){g.save();g.translate(fx(side,off,mid),y);g.scale(whole?K:Z,whole?K:Z);g.rotate(side*.3);fish();g.restore()}}
+  hits=[];const aim=whole?under0:null;
+  for(const [m,side,off] of FOSSILS){const y=Y(m);if(whole)hits.push({x:fx(side,off,mid),y,kind:"fish"});if(y>-20&&y<H+20){g.save();g.translate(fx(side,off,mid),y);g.scale(whole?K:Z,whole?K:Z);g.rotate(side*.3);fish();g.restore()}}
   if(!whole)for(let i=0;i<26;i++){const y=Y(470+hs(i)*225);if(y<-40||y>H+40)continue;const side=hs(i+70)<.5?-1:1;
     crystal(mid+side*(R+30+hs(i+50)*Math.max(10,W/2-R-50)),y,5+hs(i+9)*6,["#7df9ff","#c792ff","#ff8fd1"][i%3],.5+.5*Math.sin(t/600+i*1.7))}
   if(!whole)for(let i=0;i<5;i++){const y=Y(450);if(y>H)break;const x=hs(i+500)*W;if(Math.abs(x-mid)<R+10)continue;const ph=((t+i*700)%(1800+i*400))/(1800+i*400);g.globalAlpha=.8*(1-ph);oval(x,y+20+ph*150,1.6,3.2,"#bfe6ff")}g.globalAlpha=1;
   for(const [m,side,off,kind] of FINDS){const x=fx(side,off,mid),y=Y(m);
-    if(y>-30&&y<H+30){g.save();g.translate(x,y);g.scale(whole?K:Z,whole?K:Z);find(kind,0,0,side*off*.5);g.restore()}}
+    if(whole)hits.push({x,y,kind});const up=aim&&aim.x===x&&aim.y===y?1.2:1;
+    if(y>-30&&y<H+30){g.save();g.translate(x,y);g.scale((whole?K:Z)*up,(whole?K:Z)*up);find(kind,0,0,side*off*.5);g.restore()}}
   // the shaft the penguin has dug
   if(depth>0){const wall=g.createLinearGradient(mid-R,0,mid+R,0);wall.addColorStop(0,"rgba(6,12,28,.78)");wall.addColorStop(.5,"rgba(20,32,62,.5)");wall.addColorStop(1,"rgba(6,12,28,.78)");
     rect(mid-R,y0,R*2,depth*S,wall);rect(mid-R-3,y0,3,depth*S,"rgba(255,255,255,.5)");rect(mid+R,y0,3,depth*S,"rgba(255,255,255,.5)");
@@ -302,10 +341,12 @@ function draw(t=0){
   if(y0>-20&&y0<H+20){oval(mid,y0,R+5,6*(whole?1:Z),"rgba(8,14,30,.85)");oval(mid-R-20,y0+1,26,6,"#f4f9fd");oval(mid+R+20,y0+1,26,6,"#f4f9fd")}
   g.font="600 12px 'IBM Plex Mono',monospace";g.textBaseline="middle";
   for(let m=0;m<=700;m+=(whole?100:50)){const y=Y(m);if(y<-10||y>H+10)continue;rect(0,y,12,1,"rgba(120,140,170,.9)");g.fillStyle=m>=250?"#eef4ff":"#1d3350";g.fillText((m*KM).toLocaleString("en-US")+" m",16,y)}
+  if(menu&&best&&best!==depth){const y=Y(best);g.strokeStyle="#ffd34d";g.lineWidth=1.5;g.setLineDash([5,5]);g.beginPath();g.moveTo(W-150,y);g.lineTo(W,y);g.stroke();g.setLineDash([]);g.fillStyle="#17213a";g.fillRect(W-124,y-11,108,22);g.textAlign="center";g.fillStyle="#ffd34d";g.fillText("best "+best+" m",W-70,y+1);g.textAlign="left"}
   g.textAlign="right";marks.forEach((m,i)=>{const y=Y(m.at);if(m.pts&&m.at<=depth+.01&&y>-10&&y<H+10){rect(mid+R+3,y,10,2,"#f4c430");if(!whole||m.pts>=45){g.fillStyle=m.at>=250?"#ffe9a0":"#5a4200";g.fillText(`#${i+1}`,mid+R+32,y)}}});g.textAlign="left";
   // lamp light, then the penguin
   const lamp=Math.max(clamp((depth-100)/250)*.45,night?.55:tod!=="day"?.15:0)*(.92+.08*Math.sin(t/90));
   if(lamp>.01&&(!whole||menu)){const gl=g.createRadialGradient(mid,py-26*Z,16,mid,py-26*Z,(night?175:140)*Z);gl.addColorStop(0,`rgba(255,240,170,${lamp})`);gl.addColorStop(1,"rgba(255,240,170,0)");rect(mid-190*Z,py-220*Z,380*Z,380*Z,gl)}
+  if(whole&&py_>Y(400)&&px>-99){const l=g.createRadialGradient(px,py_,4,px,py_,120);l.addColorStop(0,"rgba(255,236,170,.26)");l.addColorStop(1,"rgba(255,236,170,0)");rect(px-120,py_-120,240,240,l)} // your lamp, in the dark part
   const pt=t-poseAt;
   penX=mid;penY=py;penZ=whole?PK:Z;
   if(whole){g.save();g.translate(mid,py);g.scale(PK,PK);penguin(t,"idle",0);g.restore()}else{g.save();g.translate(mid,py);g.scale(Z,Z);penguin(t,pose,pt);g.restore()}
@@ -318,6 +359,7 @@ function draw(t=0){
   if(!whole){const dk=clamp((depth-150)/450)*.8;
     if(dk>.02){const vg=g.createRadialGradient(mid,py-24*Z,50*Z,mid,py-24*Z,Math.max(W,H)*.72);vg.addColorStop(0,"rgba(6,4,14,0)");vg.addColorStop(1,`rgba(6,4,14,${dk})`);rect(-10,-10,W+20,H+20,vg)}
     const dm=clamp((depth-350)/150);if(dm>.02){g.globalAlpha=dm;for(let i=0;i<36;i++){const x=hs(i)*W+Math.sin(t/1300+i)*22,y=((hs(i+20)*H-t*(.01+hs(i+30)*.02))%H+H)%H;g.globalAlpha=dm*(.25+.25*Math.sin(t/500+i));rect(x,y,1.8,1.8,"#ffe9b0")}g.globalAlpha=1}}
+  under0=whole?under():null;if(under0)nameTag(under0);cv.style.cursor=under0?"help":"";
   if(flash>.01){rect(-10,-10,W+20,H+20,`rgba(255,240,180,${flash*.55})`);flash*=.9}
   if(conf.length){conf=conf.filter(c=>c.y<H+20);for(const c of conf){c.x+=c.vx+Math.sin(c.y/30+c.rot);c.y+=c.vy;c.rot+=c.vr;g.save();g.translate(c.x,c.y);g.rotate(c.rot);rect(-c.w/2,-2,c.w,4,c.c);g.restore()}}
   g.restore();
@@ -354,19 +396,21 @@ function loop(now){raf=0;if(box.hidden)return;
   if(onMenu&&!calm()&&(now-lastDraw<30||box.getBoundingClientRect().bottom<0)){raf=requestAnimationFrame(loop);return} // the menu needs 30 frames a second at most, and none when scrolled away
   lastDraw=now;update(now);draw(now);if(!calm())raf=requestAnimationFrame(loop)}
 function run(){if(raf||box.hidden||calm())return;raf=requestAnimationFrame(loop)}
+const point=e=>{const r=cv.getBoundingClientRect();px=e.clientX-r.left;py_=e.clientY-r.top;if(whole&&calm())Dig.redraw()};
+cv.addEventListener("pointermove",point);cv.addEventListener("pointerdown",point);cv.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){px=py_=-999;if(calm())Dig.redraw()}});
 return{
   hide(){cancelAnimationFrame(raf);raf=0;box.hidden=true;anim=null;sfx("stopAmbient")},
   show(results){if(!results.length){if(fresh)fresh=false;else roll()} // the first run keeps the weather the menu showed
     urg=0;depth=load(results);size(false);anim=null;pose="idle";draw(performance.now());run();sfx("ambient",depth);
     setTimeout(noteSeen,1500)},
-  menu(results){urg=0;depth=load(results);size(false,true);anim=null;pose="idle";sfx("stopAmbient");draw(performance.now());run()},
+  menu(results,top=0){best=top;px=py_=-999;urg=0;depth=load(results);size(false,true);anim=null;pose="idle";sfx("stopAmbient");draw(performance.now());run()},
   weather(p){if(p){Object.assign(wx,p);if(["time","aurora","precip","moon"].some(k=>k in p))roll();Dig.redraw()}return{...wx,night,tod,pre,aurora,phase,phaseName:MOONS[phase]}},
   reroll(){roll();Dig.redraw()},
   urge(level){urg=level;if(calm())Dig.redraw()},no(){noAt=performance.now();run()},
   equip(e){look={...e};Dig.redraw()},MOONS,
   preview(ctx,w,h,lk,t=0){const sg=g,sl=look,sn=night,su=urg,k=h/98; // draws the penguin alone, for the shop
     g=ctx;look={...lk};night=false;urg=0;ctx.save();ctx.clearRect(0,0,w,h);ctx.translate(w/2,h-6*k);ctx.scale(k,k);try{penguin(t,"idle",0)}finally{ctx.restore();g=sg;look=sl;night=sn;urg=su}},
-  overview(results){urg=0;depth=load(results);size(true);anim=null;pose="idle";sfx("stopAmbient");
+  overview(results){px=py_=-999;urg=0;depth=load(results);size(true);anim=null;pose="idle";sfx("stopAmbient");
     if(depth>=350&&!calm()){W=box.clientWidth;for(let i=0;i<140;i++)conf.push({x:Math.random()*W,y:-20-Math.random()*260,vx:(Math.random()-.5)*1.2,vy:1.5+Math.random()*2.5,rot:Math.random()*6,vr:(Math.random()-.5)*.3,w:6+Math.random()*6,c:["#f4c430","#d9453b","#7df9ff","#c792ff","#ffffff"][i%5]})}
     draw(performance.now());run()},
   go(results,done){
