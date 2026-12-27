@@ -378,10 +378,13 @@ function draw(t=0){
   if(whole){const dx=px-mid,dy=py_-(py-52*PK),l=Math.hypot(dx,dy)||1,k=px>-99&&onMenu?Math.min(1.7,l/60):0;gaze=[dx/l*k,dy/l*k];wet=onMenu&&pre==="rain"&&depth<1;
     g.save();g.translate(mid,py);g.scale(PK,PK);penguin(t,onMenu?pose:"idle",onMenu?pt:0);g.restore();gaze=[0,0];wet=false}else{g.save();g.translate(mid,py);g.scale(Z,Z);penguin(t,pose,pt);g.restore()}
   // chips, sparkles and shock rings, all relative to the penguin
-  bits=bits.filter(b=>b.life>0);for(const b of bits){b.x+=b.vx;b.m+=b.vy;b.vy+=.35;b.life--;rect(mid+b.x*Z,py+b.m*Z,b.r*Z,b.r*Z,b.c)}
+  bits=bits.filter(b=>b.life>0);for(const b of bits){b.x+=b.vx;b.m+=b.vy;b.vy+=.35;b.life--;
+    if(!b.k)rect(mid+b.x*Z,py+b.m*Z,b.r*Z,b.r*Z,b.c);
+    else{const q=b.r*Z;b.rot+=b.spin;g.save();g.translate(mid+b.x*Z,py+b.m*Z);g.rotate(b.rot);b.k===1?poly(b.c,-q,q*.5,0,-q*1.1,q*.7,q*.6):poly(b.c,-q*.8,-q*.3,-q*.1,-q*.8,q*.8,-q*.1,q*.4,q*.7,-q*.6,q*.5);g.restore()}}
   stars=stars.filter(s=>s.life>0);for(const s of stars){s.x+=s.vx;s.m+=s.vy;s.vy+=.12;s.vx*=.98;s.life--;s.rot+=.12;g.globalAlpha=clamp(s.life/25);star(mid+s.x*Z,py+s.m*Z,s.r*Z,s.rot,s.c)}g.globalAlpha=1;
   rings=rings.filter(r=>t-r.t0<650);for(const r of rings){const k=(t-r.t0)/650;g.globalAlpha=1-k;g.strokeStyle=r.c;g.lineWidth=3*(1-k)+1;g.beginPath();g.ellipse(mid,py,R+8+k*r.max*Z,(R+8)*.28+k*r.max*.3*Z,0,0,7);g.stroke()}g.globalAlpha=1;
-  glints=glints.filter(q=>t-q.t0<700);for(const q of glints){const k=(t-q.t0)/700;g.globalAlpha=1-k;star(q.x,q.y,10*(1-k)+4,k*3,"#fff7b0")}g.globalAlpha=1;
+  glints=glints.filter(q=>t-q.t0<1500);for(const q of glints){const y=Y(q.m),k=(t-q.t0)/700,f=(t-q.t0)/1500;if(k<1){g.globalAlpha=1-k;star(q.x,y,10*(1-k)+4,k*3,"#fff7b0")}
+    g.globalAlpha=Math.min(1,(1-f)*2.5);g.font="500 14px 'IBM Plex Mono',monospace";g.textBaseline="middle";const w=g.measureText(q.n).width+16,x=clamp(q.x-w/2,4,W-w-4),ty=y-32*Z-10;g.fillStyle="#17213a";g.fillRect(x,ty-12,w,24);g.fillStyle="#fff";g.textAlign="left";g.fillText(q.n,x+8,ty+1)}g.globalAlpha=1;
   // the deeper, the darker, with a lamp-lit circle around him
   if(!whole){const dk=clamp((depth-150)/450)*.8;
     if(dk>.02){const vg=g.createRadialGradient(mid,py-24*Z,50*Z,mid,py-24*Z,Math.max(W,H)*.72);vg.addColorStop(0,"rgba(6,4,14,0)");vg.addColorStop(1,`rgba(6,4,14,${dk})`);rect(-10,-10,W+20,H+20,vg)}
@@ -416,8 +419,10 @@ function arrive(a,now){
 function update(now){
   if(anim){const a=anim,k=clamp((now-a.start)/a.ms),prev=depth;depth=a.from+a.gain*(k<.5?2*k*k:1-2*(1-k)*(1-k));
     if(k<1){const big=a.gain>=70;if(big)shake=Math.max(shake,a.gain>=100?6:3);
-      for(let n=0;n<(big?3:1);n++)bits.push({x:(Math.random()-.5)*20,m:0,vx:(Math.random()-.5)*7,vy:-2-Math.random()*4,r:2+Math.random()*3,life:26,c:a.gain>=100&&n?"#ffd34d":depth>450?"#8c7bb5":"#fff"});
-      const mid=W/2;for(const [m,side,off] of FINDS)if(m>prev&&m<=depth&&!a.seen.has(m)){a.seen.add(m);glints.push({t0:now,x:fx(side,off,mid),y:H*.62+(m-depth)*S});sfx("blip")}
+      for(let n=0;n<(big?4:2);n++){const snow=depth<45,ice=depth<450,hot=depth>625&&Math.random()<.4,one=l=>l[Math.floor(Math.random()*l.length)];
+        bits.push({x:(Math.random()-.5)*20,m:0,vx:(Math.random()-.5)*(ice?8:6),vy:-2-Math.random()*(hot?6:4.5),r:snow?1.5+Math.random()*2.5:2.5+Math.random()*4,life:snow?22:30,rot:Math.random()*6,spin:(Math.random()-.5)*.5,k:snow?0:ice?1:hot?0:2,
+          c:hot?one(["#ffb24a","#ff7a3a"]):snow?"#fff":ice?one(["#e8f8ff","#b9e6fa","#8fd0ef"]):one(["#6d5f93","#4c4169","#8c7bb5"])})}
+      const mid=W/2;for(const [m,side,off] of FINDS)if(m>prev&&m<=depth&&!a.seen.has(m)){a.seen.add(m);glints.push({t0:now,x:fx(side,off,mid),m,n:NAMES[FINDS.find(f=>f[0]===m)[3]][0]});sfx("blip")}
       sfx("ambient",depth)}
     else arrive(a,now)}
   else if(pose!=="idle"&&now-poseAt>(pose==="cheer"?CHEER():2200))pose="idle"}
