@@ -386,12 +386,14 @@ function draw(t=0){
   if(!whole){const dk=clamp((depth-150)/450)*.8;
     if(dk>.02){const vg=g.createRadialGradient(mid,py-24*Z,50*Z,mid,py-24*Z,Math.max(W,H)*.72);vg.addColorStop(0,"rgba(6,4,14,0)");vg.addColorStop(1,`rgba(6,4,14,${dk})`);rect(-10,-10,W+20,H+20,vg)}
     const dm=clamp((depth-350)/150);if(dm>.02){g.globalAlpha=dm;for(let i=0;i<36;i++){const x=hs(i)*W+Math.sin(t/1300+i)*22,y=((hs(i+20)*H-t*(.01+hs(i+30)*.02))%H+H)%H;g.globalAlpha=dm*(.25+.25*Math.sin(t/500+i));rect(x,y,1.8,1.8,"#ffe9b0")}g.globalAlpha=1}}
-  under0=whole?under():null;if(under0)nameTag(under0);cv.style.cursor=under0?"help":"";
+  if(!snap){under0=whole?under():null;if(under0)nameTag(under0);cv.style.cursor=under0?"help":""}
   if(flash>.01){rect(-10,-10,W+20,H+20,`rgba(255,240,180,${flash*.55})`);flash*=.9}
   if(conf.length){conf=conf.filter(c=>c.y<H+20);for(const c of conf){c.x+=c.vx+Math.sin(c.y/30+c.rot);c.y+=c.vy;c.rot+=c.vr;g.save();g.translate(c.x,c.y);g.rotate(c.rot);rect(-c.w/2,-2,c.w,4,c.c);g.restore()}}
-  g.restore();
+  g.restore();if(snap)return;
   tag.textContent=Math.round(depth*KM).toLocaleString("en-US")+" m";if(onMenu)tag.hidden=!depth}
+let snap=null; // set while the scene is drawn into a picture instead of the page
 function fit(){ // follows the box, so a phone keyboard opening or closing is fine mid-dig
+  if(snap){W=snap.w;H=snap.h;whole=menu=onMenu=true;top0=Math.round(H*snap.sky);K=snap.k;PK=snap.k*1.5;Z=1;S=(H-top0-24)/700;return}
   const w=box.clientWidth,h=box.clientHeight,k=Math.min(devicePixelRatio||1,2);
   if(w!==W||h!==H){W=w;H=h;cv.width=w*k;cv.height=h*k}
   g.setTransform(k,0,0,k,0,0);
@@ -451,6 +453,12 @@ return{
   drawFind(ctx,kind,size,dark){const sg=g,k=size/64*({whale:.24,mainframe:.52,crt:1.15,tower:1.1,keyboard:1.05,card:1.15,fish:1.05}[kind]||1.25);g=ctx;ctx.save();ctx.clearRect(0,0,size,size);ctx.translate(size/2,size/2);ctx.scale(k,k);
     try{if(kind==="fish")fish();else if(kind==="penguin")frozen();else if(kind==="rack")rack(0);else if(kind==="whale"){ctx.translate(-22,0);whale()}else if(kind==="mainframe")mainframe(0);else find(kind,0,0,0);
       ctx.restore();ctx.save();if(dark){ctx.globalCompositeOperation="source-in";ctx.fillStyle="#7d89a6";ctx.globalAlpha=.5;ctx.fillRect(0,0,size,size)}}finally{ctx.restore();g=sg}},
+  snapshot(ctx,w,h,results,{sky=.2,k=1.2,top=0}={}){ // the whole shaft as a picture, w by h, at the current origin of ctx
+    const old={g,depth,marks,whole,onMenu,menu,best,px,py_,pose,urg,bits,stars,rings,conf,glints,shake,punch,flash,under0};
+    g=ctx;snap={w,h,sky,k};depth=load(results);best=top;px=py_=-999;under0=null;pose="idle";urg=0;bits=[];stars=[];rings=[];conf=[];glints=[];shake=punch=flash=0;
+    ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+    try{draw(performance.now())}finally{ctx.restore();snap=null;
+      ({g,depth,marks,whole,onMenu,menu,best,px,py_,pose,urg,bits,stars,rings,conf,glints,shake,punch,flash,under0}=old);W=H=0;Dig.redraw()}},
   hop(){pose="cheer";react=0;poseAt=performance.now();if(calm())return;run()},
   penguinBox:()=>({x:penX,y:penY,z:penZ}),
   dance(ms=5000){const end=performance.now()+ms,go=()=>{if(performance.now()>end||box.hidden)return;pose="cheer";react=4;poseAt=performance.now();run();setTimeout(go,CHEER()*.9)};go()},

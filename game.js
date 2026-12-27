@@ -447,38 +447,29 @@ $("skip").onclick=()=>{quiet();Ach.grant("sigint");finish(null)};
 $("next").onclick=()=>{if(++i<N)ask();else end()};
 $("again").onclick=home;
 if($("reset"))$("reset").onclick=()=>{const d=Math.min(today(),DAYS.length-1);delete mem[(HARD?"h":"")+d];try{localStorage.removeItem(skFor(HARD)+d)}catch{}home()};
-function shareCanvas(){
-  const sum=total(results),st=stats(),css=getComputedStyle(document.documentElement),v=n=>css.getPropertyValue(n).trim(),W=1080,H=1480,c=document.createElement("canvas");c.width=W;c.height=H;
-  const g=c.getContext("2d"),M="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace",bg=v("--bg")||"#101729",fg=v("--fg")||"#e8ecf7",dim=v("--dim")||"#9aa5c0",pan=v("--panel")||"#18213a",line=v("--line")||"#2e3a5c",acc=v("--accent")||"#8ea6ff";
-  const T=[1,2,3,4,5].map(k=>v("--t"+k)||acc);
-  g.fillStyle=bg;g.fillRect(0,0,W,H);g.fillStyle=pan;g.strokeStyle=line;g.lineWidth=3;g.fillRect(36,36,W-72,H-72);g.strokeRect(36,36,W-72,H-72);
-  // depth strata along the left edge
-  for(let k=0;k<5;k++){g.fillStyle=T[k];g.globalAlpha=.9;g.fillRect(36,36+k*((H-72)/5),14,(H-72)/5)}g.globalAlpha=1;
-  g.textBaseline="alphabetic";g.font=`600 104px ${M}`;g.fillStyle=fg;g.fillText("tux",96,190);let x=96+g.measureText("tux").width;g.fillStyle=acc;g.fillText("/",x,190);x+=g.measureText("/").width;g.fillStyle=fg;g.fillText("dig",x,190);
+function shareCanvas(){ // left: the numbers. right: the shaft you dug that day, with your own penguin at the bottom of it
+  const sum=total(results),st=stats(),css=getComputedStyle(document.documentElement),v=n=>css.getPropertyValue(n).trim(),W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;
+  const g=c.getContext("2d"),M="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace",bg=v("--bg")||"#101729",fg=v("--fg")||"#e8ecf7",dim=v("--dim")||"#9aa5c0",line=v("--line")||"#2e3a5c",acc=v("--accent")||"#8ea6ff";
+  const T=[1,2,3,4,5].map(k=>v("--t"+k)||acc),X=72,SW=440,R=W-SW-56;
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.save();g.translate(W-SW,0);Dig.snapshot(g,SW,H,results,{sky:.2,k:1.25});g.restore();
+  g.textBaseline="alphabetic";g.textAlign="left";
+  g.font=`600 92px ${M}`;g.fillStyle=fg;g.fillText("tux",X-4,150);let x=X-4+g.measureText("tux").width;g.fillStyle=acc;g.fillText("/",x,150);x+=g.measureText("/").width;g.fillStyle=fg;g.fillText("dig",x,150);
   const when=new Date(FIRST+day*864e5).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
-  g.font=`500 38px ${M}`;g.fillStyle=dim;g.fillText(`Day ${day+1} \u00b7 ${when}${HARD?" \u00b7 Hard, 15 s":""}`,100,252);
-  // penguin
-  const px=880,py=330,ell=(a,b,rx,ry,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(px+a,py+b,rx,ry,0,0,Math.PI*2);g.fill()};
-  ell(0,-70,74,96,"#34507e");ell(0,-58,50,66,"#f6f3ea");ell(-86,-80,16,48,"#2a426a");ell(86,-80,16,48,"#2a426a");ell(0,-176,58,52,"#34507e");ell(0,-166,44,34,"#f6f3ea");
-  g.fillStyle="#14203a";[-18,18].forEach(a=>{g.beginPath();g.arc(px+a,py-176,7,0,Math.PI*2);g.fill()});
-  g.fillStyle="#f0a03c";g.beginPath();g.moveTo(px-14,py-160);g.lineTo(px+14,py-160);g.lineTo(px,py-140);g.fill();ell(-30,12,26,10,"#f0a03c");ell(30,12,26,10,"#f0a03c");
-  g.fillStyle="#d9453b";g.fillRect(px-52,py-132,104,18);
-  g.fillStyle="#f4c430";g.beginPath();g.arc(px,py-206,52,Math.PI,0);g.fill();g.fillRect(px-62,py-208,124,12);
-  // total
-  g.fillStyle=fg;g.font=`600 190px ${M}`;g.fillText(`${sum} m`,92,530);
-  g.fillStyle=acc;g.font=`600 52px ${M}`;g.fillText(rankOf(sum),96,604);
-  // bars
-  const top=650,rh=80,bw=620;
+  g.font=`400 32px ${M}`;g.fillStyle=dim;g.fillText(`Day ${day+1} \u00b7 ${when}`,X,208);if(HARD)g.fillText("Hard, 15 s a prompt",X,250);
+  let f=176;do{g.font=`500 ${f}px ${M}`;f-=4}while(g.measureText(sum+" m").width>R-X);
+  g.fillStyle=fg;g.fillText(`${sum} m`,X-6,436);
+  g.fillStyle=acc;g.font=`500 40px ${M}`;g.fillText(rankOf(sum),X,500);
+  // the seven answers hang off a ruler, like in the game. No names, so nothing is spoiled.
+  const top=580,rh=68,bw=R-X-28-140;g.fillStyle=line;g.fillRect(X,top-12,2,rh*N-20);
   results.forEach((r,k)=>{const y=top+k*rh,col=r.hit?T[r.hit.tier]:dim;
-    g.fillStyle=dim;g.font=`600 36px ${M}`;g.fillText(String(k+1),100,y+44);
-    g.fillStyle=line;g.fillRect(156,y+12,bw,44);
-    if(r.hit&&r.pts){g.fillStyle=col;g.fillRect(156,y+12,Math.max(14,bw*r.pts/100),44)}
-    g.fillStyle=r.hit?fg:dim;g.font=`600 38px ${M}`;g.textAlign="right";g.fillText(`+${r.pts} m`,W-100,y+46);g.textAlign="left"});
-  // streak and rank
-  const bits=[];if(st.cur>1)bits.push(`${st.cur}-day streak`);if(lb.day&&lb.day.total>=10)bits.push(`top ${pct(lb.day)}% ${day===today()?"today":"on day "+(day+1)}`);
-  g.font=`600 40px ${M}`;g.fillStyle=T[4];if(bits.length)g.fillText(bits.join(" \u00b7 "),96,top+7*rh+64);
-  g.fillStyle=dim;g.font=`500 32px ${M}`;g.fillText("Daily Linux trivia. Rarer answers dig deeper.",96,H-150);
-  g.fillStyle=acc;g.font=`600 46px ${M}`;g.fillText("tuxdig.com",96,H-90);
+    g.fillStyle=col;g.fillRect(X,y+13,20,4);g.fillStyle=line;g.fillRect(X+36,y+4,bw,22);
+    if(r.hit){g.fillStyle=col;g.fillRect(X+36,y+4,Math.max(10,bw*r.pts/100),22)}
+    g.fillStyle=r.hit?fg:dim;g.font=`500 32px ${M}`;g.textAlign="right";g.fillText(r.hit?`${r.pts} m`:"miss",R,y+27);g.textAlign="left"});
+  const bits=[];if(st.cur>1)bits.push(`${st.cur}-day streak`);if(lb.day&&lb.day.total>=10)bits.push(`Top ${pct(lb.day)}% ${day===today()?"today":"on day "+(day+1)}`);
+  g.font=`500 32px ${M}`;g.fillStyle=T[4];bits.forEach((b,k)=>g.fillText(b,X,top+N*rh+48+k*44));
+  g.fillStyle=dim;g.font=`400 28px ${M}`;g.fillText("Seven Linux questions a day",X,H-124);
+  g.fillStyle=acc;g.font=`600 44px ${M}`;g.fillText("tuxdig.com",X,H-68);
   return c}
 function shareBlob(){return new Promise(ok=>{const c=shareCanvas();c.toBlob(b=>ok(b),"image/png")})}
 async function saveImage(){const b=await shareBlob();if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`tuxdig-day-${day+1}.png`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);Ach.grant("cat");Ach.grant("img")}
