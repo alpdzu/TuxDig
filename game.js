@@ -73,6 +73,7 @@ function findsOpen(){
     const li=document.createElement("li"),d=document.createElement("b"),c=document.createElement("canvas"),w=document.createElement("div"),n=document.createElement("span"),t=document.createElement("p"),got=f.m<=m;
     li.className=got?"got":"";d.textContent=f.m+" m";n.textContent=got?f.name:"Something is down here";t.textContent=got?f.fact:"";t.hidden=!got;
     const k=Math.min(2,devicePixelRatio||1);c.width=c.height=64*k;c.setAttribute("aria-hidden","true");Dig.drawFind(c.getContext("2d"),f.kind,64*k,!got);
+    if(got){const b=document.createElement("button");b.type="button";b.className="hear";b.setAttribute("aria-label",`Hear the ${f.name.toLowerCase()}`);b.title="Hear it";b.onclick=()=>Sfx.poke(f.kind);b.append(c);w.append(n,t);li.append(d,b,w);return li}
     w.append(n,t);li.append(d,c,w);return li}))}
 $("findbtn").onclick=findsOpen;$("findback").onclick=()=>home();
 $("achbtn").onclick=achOpen;$("achback").onclick=home;
@@ -512,7 +513,7 @@ function doCopy(text,btn,label){const fail=()=>{$("share").textContent=text;getS
 $("copy").onclick=()=>{$("share").textContent=shareText();doCopy($("share").textContent,$("copy"),"Copy result")};
 $("copyfull").onclick=()=>doCopy(fullText(),$("copyfull"),"Copy with answers");
 $("a").addEventListener("input",e=>Sfx.key(e.inputType==="deleteContentBackward"));
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!=="snd"&&!b.disabled)Sfx.click()});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!=="snd"&&!b.disabled&&b.className!=="hear")Sfx.click()});
 function sndLabel(){const m=Sfx.muted();$("snd").textContent=m?"Sound off":"Sound on";$("snd").setAttribute("aria-pressed",String(!m))}
 $("snd").onclick=()=>{Sfx.toggle();sndLabel()};sndLabel();
 {const TG=[["amb","Ambient wind and rumble"],["fx","Digging, landing and result sounds"],["ui","Clicks, typing and the timer ticks"],["ach","Achievement chimes"]],o=Sfx.opts(),vol=$("vol"),volv=$("volv");

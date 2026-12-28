@@ -202,7 +202,7 @@ input:focus-visible{outline:none}
 .tried button{padding:5px 12px}
 #hl{display:flex;flex-direction:column;gap:4px}
 #lines p{margin:4px 0}
-#end>div>h3+.score{margin-bottom:8px}
+#end>div>h3+.score,#deep>div>h3+.score{margin-bottom:8px}
 #share{white-space:pre-wrap;font-family:var(--mono),"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 
 /* stats */
@@ -271,6 +271,7 @@ body.playing #toasts{bottom:calc(var(--clear,90px) + 12px)}
 .finds li+li{border-top:1px solid var(--line)}
 .finds b{font:400 14px/20px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
 .finds canvas{width:64px;height:64px;border-radius:var(--r);background:#3d73a3}
+.finds .hear{display:block;width:64px;height:64px;padding:0;border:0;background:none}
 .finds li:not(.got) canvas{background:var(--panel)}
 .finds li:nth-last-child(-n+6).got canvas{background:#2a2340}
 .finds span{font:500 14px/20px var(--mono)}
@@ -309,7 +310,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 #home:not([hidden])>*,main>section:not(.over):not(#home):not([hidden]){animation:rise .36s var(--ease) both}
 #home>:nth-child(2){animation-delay:40ms}#home>:nth-child(3){animation-delay:80ms}#home>:nth-child(n+4){animation-delay:120ms}
 .ruler li::before{transform-origin:left;animation:tick .5s var(--ease) both;animation-delay:calc(160ms + var(--m)*4ms)}
-#end .qrow{animation:rise .36s var(--ease) both}#end .qbar i,.trow i,.achbar i,.rk .meter i{transform-origin:left;animation:tick .7s var(--ease) both .2s}
+#end .qrow{animation:rise .36s var(--ease) both}:is(#end,#deep) .qbar i,.trow i,.achbar i,.rk .meter i{transform-origin:left;animation:tick .7s var(--ease) both .2s}
 #end .qrow:nth-child(2){animation-delay:50ms}#end .qrow:nth-child(3){animation-delay:.1s}#end .qrow:nth-child(4){animation-delay:.15s}#end .qrow:nth-child(5){animation-delay:.2s}#end .qrow:nth-child(6){animation-delay:.25s}#end .qrow:nth-child(7){animation-delay:.3s}
 .bars .bar{transform-origin:top;animation:sink .6s var(--ease) both}
 @keyframes tick{from{transform:scaleX(0)}}
