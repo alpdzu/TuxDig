@@ -123,6 +123,7 @@ body.hard #mhard[aria-pressed="true"]{color:var(--bad)}
 .day b{font:500 16px/24px var(--mono)}
 .day span{font:400 12px/16px var(--mono);color:var(--dim);margin-top:auto;font-variant-numeric:tabular-nums}
 .day.full span{color:var(--fg)}
+.deep{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .pair{display:flex;gap:8px;flex-wrap:wrap}.pair button{padding-inline:10px}
 .links{display:flex;flex-wrap:wrap;gap:4px 20px}
 .link{font:400 14px/20px var(--mono);border:0;border-radius:var(--r-s);background:none;padding:2px 0;color:var(--dim);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
@@ -303,7 +304,8 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 #fb label{margin-bottom:-8px}#fb select{align-self:flex-start;font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;max-width:100%}
 
 /* motion: short, one curve, and nothing loops except the scene */
-#play:not([hidden]) .card,#reveal:not([hidden]) .card,#dug:not([hidden]),#next:not([hidden]){animation:rise .3s var(--ease)}
+#play:not([hidden]) .card,#reveal:not([hidden]) .card{animation:settle .3s var(--ease)} /* from above: from below it would flash a scrollbar */
+#dug:not([hidden]),#next:not([hidden]){animation:rise .3s var(--ease)}
 #home:not([hidden])>*,main>section:not(.over):not(#home):not([hidden]){animation:rise .36s var(--ease) both}
 #home>:nth-child(2){animation-delay:40ms}#home>:nth-child(3){animation-delay:80ms}#home>:nth-child(n+4){animation-delay:120ms}
 .ruler li::before{transform-origin:left;animation:tick .5s var(--ease) both;animation-delay:calc(160ms + var(--m)*4ms)}
@@ -313,6 +315,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 @keyframes tick{from{transform:scaleX(0)}}
 @keyframes sink{from{transform:scaleY(0)}}
 .nope{animation:nope .3s var(--ease)}
+@keyframes settle{from{opacity:0;transform:translateY(-8px)}}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 @keyframes nope{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
 
@@ -360,6 +363,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
     <button class="link" id="olderbtn" type="button" aria-expanded="false" aria-controls="older">Play older days</button>
     <div class="row" id="older" hidden></div>
   </div>
+  <div class="deep" id="deeprow" hidden><button id="deepbtn" type="button">Endless dig</button><p class="small" id="deepnote"></p></div>
   <p class="pair" id="rankrow" hidden><button id="rankbtn" type="button">Ranked</button></p>
   <p class="pair"><button id="achbtn" type="button"></button><button id="findbtn" type="button">Finds</button><button id="shopbtn" type="button">Shop</button></p>
   <div id="stats" hidden><h3>Your stats</h3><div class="tiles" id="tiles"></div><p class="small"><button class="link" id="statmore" type="button">All stats</button></p></div>
@@ -404,6 +408,12 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
   <div class="row"><button class="main" id="copy">Copy result</button><button id="copyfull" type="button">Copy with answers</button><button id="saveimg" type="button">Save image</button><button id="shareimg" type="button" hidden>Share image</button><button id="shareb" type="button" hidden>Share</button></div>
   <div class="row"><button id="playnext" type="button" hidden></button><button id="again">Back to menu</button></div>
   <p class="small" id="nextday"></p>
+</section>
+
+<section id="deep" hidden>
+  <div><h3 id="deeph"></h3><div class="score" id="deeptotal"></div><p class="tier" id="deepline"></p><div class="small" id="deepsum"></div></div>
+  <div class="rows" id="deeprows"></div>
+  <div class="row"><button class="main" id="deepagain" type="button">Dig again</button><button id="deepback" type="button">Back to menu</button></div>
 </section>
 
 <section id="set" hidden>
@@ -516,7 +526,7 @@ textarea:focus-visible{outline:none;border-color:var(--accent)}
 
 <section id="logbox" hidden><div><h3>Depth log</h3><ul class="log" id="log"></ul></div></section>
 </main>
-<div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p>Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
+<div id="leave" role="dialog" aria-modal="true" aria-labelledby="leavet" hidden><div class="box"><h3 id="leavet">Go back to the main menu?</h3><p id="leavep">Are you sure you want to go to the main menu? You'll lose your progress on this prompt, and the clock keeps running while you're away.</p><div class="row"><button id="stay" type="button" class="main">Keep playing</button><button id="goback" type="button">Main menu</button></div></div></div>
 <script src="config.js?v=6.3"></script>
 <script src="data.js?v=6.3"></script>
 <script src="days.js?v=6.3"></script>

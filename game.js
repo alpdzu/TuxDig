@@ -42,8 +42,9 @@ async function syncClock(){try{const t0=Date.now(),r=await fetch(location.href.s
 const mem={};
 const fixPts=v=>{if(v&&v.results&&v.results.length>N)v.results.length=N;if(v&&v.results)v.results.forEach(r=>{r.pts=r.hit?PTS[r.hit.tier]:0});return v}; // points always follow the tier, so saves from the short-lived v5.0 (which counted 100 to 1,000) read correctly
 const store={get(d,h=HARD){const k=(h?"h":"")+d;try{return fixPts(JSON.parse(localStorage.getItem(skFor(h)+d)))||fixPts(mem[k])||null}catch{return fixPts(mem[k])||null}},set(d,v,h=HARD){const k=(h?"h":"")+d;mem[k]=v;try{localStorage.setItem(skFor(h)+d,JSON.stringify(v))}catch{}}};
+let endless=null; // the Endless run, if one is on: {bag, used, misses}
 let run,day,i,results,deadline,timer,label,doneAt,shownDay=-1;
-function show(id){document.body.classList.toggle("home",id==="home");if(!["home","play","reveal","end"].includes(id))Dig.hide();document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop","set","statpg","rankpg","finds"].forEach(s=>$(s).hidden=s!==id)}
+function show(id){document.body.classList.toggle("home",id==="home");if(!["home","play","reveal","end"].includes(id))Dig.hide();document.body.classList.toggle("playing",id==="play"||id==="reveal");document.body.classList.toggle("asking",id==="play");if(id==="play"||id==="reveal")scrollTo(0,0);["home","play","reveal","end","help","ach","fb","shop","set","statpg","rankpg","finds","deep"].forEach(s=>$(s).hidden=s!==id)}
 const total=r=>r.reduce((s,x)=>s+x.pts,0);
 const rankOf=s=>s>=500?"Kernel maintainer":s>=350?"Compiles for fun":s>=220?"Daily driver":s>=100?"Dual booter":"Live USB tourist";
 function dayLabel(d){const s=store.get(d);return s&&s.results.length===N?`${total(s.results)} m`:s?"resume":"play"}
@@ -133,7 +134,29 @@ function noteText(){
   const at=FIRST+(t+1)*864e5,ms=Math.max(0,at-nowMs()),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);
   const clock=new Date(at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
   return `Day ${t+2} unlocks in ${h?h+" h ":""}${m} min, at ${clock} your time.`}
-function home(){clearInterval(timer);$("leave").hidden=true;show("home");$("logbox").hidden=true;$("hud").textContent="";
+// Endless: prompts from days you have finished, in random order, until the third miss. It never touches scores, streaks or the leaderboard.
+const ENDK="tuxdig."+(TEST?"test.":"")+"endless",LIVES=3;
+const endBest=()=>{try{return JSON.parse(localStorage.getItem(ENDK))||{}}catch{return{}}};
+const endPool=()=>DAYS.flatMap((d,k)=>[false,true].some(h=>{const s=store.get(k,h);return s&&s.results.length===N})?d:[]);
+const metres=m=>m.toLocaleString("en-US")+" m";
+function deepStart(){
+  if(!endPool().length)return;endless={bag:[],used:new Map(),misses:0};
+  day=-1;run=[];results=[];deadline=0;doneAt=undefined;label="endless"+(HARD?" \u00b7 hard":"");i=0;deepNext()}
+function deepNext(){
+  if(!endless.bag.length){const last=run[run.length-1],b=endPool();for(let k=b.length-1;k>0;k--){const r=Math.floor(Math.random()*(k+1));[b[k],b[r]]=[b[r],b[k]]}if(b.length>1&&b[b.length-1]===last)b.unshift(b.pop());endless.bag=b}
+  run.push(endless.bag.pop());i=run.length-1;ask()}
+const usedUp=hit=>!!endless&&!!endless.used.get(run[i])?.has(hit.name); // an answer counts once per run
+function deepEnd(){
+  const sum=total(results),b=endBest(),was=b[modeName()]||0,hits=results.filter(r=>r.hit),mode=HARD?"Endless dig, hard":"Endless dig",asked=run.slice(0,results.length);
+  if(sum>was){b[modeName()]=sum;try{localStorage.setItem(ENDK,JSON.stringify(b))}catch{}}
+  endless=null;show("deep");$("hud").textContent=label;$("logbox").hidden=true;$("deeph").textContent=mode;countUp($("deeptotal"),sum,metres,1400);Sfx.fanfare(Math.min(700,sum));
+  $("deepline").textContent=sum>was?(was?`New best, ${metres(sum-was)} deeper than before`:"Your first run is your best"):`Your best is ${metres(was)}`;
+  const zone=Dig.zone(sum);$("deepsum").textContent=`${hits.length} ${hits.length===1?"answer":"answers"} from ${results.length} ${results.length===1?"prompt":"prompts"}.${zone?` You reached ${zone.toLowerCase()}.`:""}`;
+  answerRows($("deeprows"),asked)}
+$("deepbtn").onclick=deepStart;$("deepagain").onclick=deepStart;$("deepback").onclick=()=>home();
+function renderDeep(){const n=endPool().length,b=endBest()[modeName()];$("deeprow").hidden=!n;$("deepbtn").textContent=b?`Endless dig \u00b7 best ${metres(b)}`:"Endless dig";
+  $("deepnote").textContent=`Prompts from the days you finished, ${n} so far. The third miss ends the run.`}
+function home(){endless=null;renderDeep();clearInterval(timer);$("leave").hidden=true;show("home");$("logbox").hidden=true;$("hud").textContent="";
   const now=playable(),s=store.get(now),done=s&&s.results.length===N,b=$("today");shownDay=now;Dig.menu(s?s.results:[],stats().best);
   b.textContent=done?`See Day ${now+1} · ${total(s.results)} m`:s?`Resume Day ${now+1}`:`Play Day ${now+1}`;
   b.className="main big"+(done?" done":"");b.onclick=()=>start(now);
@@ -157,7 +180,7 @@ function setTheme(t,user){const r=document.documentElement;if(t==="classic")dele
   try{Shop.applyLook()}catch{}if(user)Ach.grant("theme")}
 document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>setTheme(b.dataset.pick,true));
 setTheme(document.documentElement.dataset.skin||"classic",false);
-function save(){store.set(day,{results,deadline,doneAt})}
+function save(){if(endless)return;store.set(day,{results,deadline,doneAt})}
 function start(d){
   if(d>today()&&!UNLOCK_ALL)return;day=d;run=DAYS[d];const s=TEST?null:store.get(d);results=s?s.results.slice():[];deadline=s?s.deadline:0;doneAt=s?s.doneAt:undefined;label=`day ${d+1}${HARD?" \u00b7 hard":""}`;
   $("log").innerHTML="";$("logbox").hidden=true;results.forEach((r,k)=>logLine(k,r));
@@ -167,7 +190,7 @@ function logLine(k,{hit,pts}){
   a.textContent=`${"../".repeat(k)}${hit?hit.name:"(no answer)"}`;b.textContent=`+${pts} m`;if(hit)li.style.borderColor=`var(--t${hit.tier+1})`;
   li.append(a,b);$("log").append(li);$("logbox").hidden=false}
 function ask(){
-  show("play");Dig.show(results);const p=run[i];$("hud").textContent=label;$("num").textContent=`Prompt ${i+1} of ${N}`;$("q").textContent=p.q;$("hint").textContent=p.hint;
+  show("play");Dig.show(results);const p=run[i];$("hud").textContent=label;$("num").textContent=endless?`Prompt ${i+1} \u00b7 ${LIVES-endless.misses===1?"last chance":LIVES-endless.misses+" misses left"}`:`Prompt ${i+1} of ${N}`;$("q").textContent=p.q;$("hint").textContent=p.hint;
   misses=0;tried=[];offered=false;lastUrg=0;$("a").value="";quiet();$("a").focus();if(!deadline)deadline=Date.now()+SECS*1000;save();clearInterval(timer);timer=setInterval(tick,100);tick()}
 let lastSec=-1,lastUrg=0;
 const urgOf=left=>{const f=left/(SECS*1000);return f<=.12?3:f<=.28?2:f<=.6?1:0}; // foot tapping, sweating, panic
@@ -177,9 +200,11 @@ function tick(){
   {const u=urgOf(left);if(u!==lastUrg&&!busy){lastUrg=u;Dig.urge(u)}}
   if(sec!==lastSec){lastSec=sec;if(sec<=5&&sec>0&&!busy)Sfx.tick(sec)}if(!left)finish(null)}
 function finish(hit){
-  clearInterval(timer);quiet();const left=Math.max(0,deadline-Date.now()),p=run[i],pts=hit?PTS[hit.tier]:0;results.push(hit?{hit,pts,s:Math.round((SECS*1000-left)/100)/10}:{hit,pts});if(tried.length)results[results.length-1].tried=tried;deadline=0;if(results.length===N&&doneAt===undefined)doneAt=today();save();
+  clearInterval(timer);quiet();const left=Math.max(0,deadline-Date.now()),p=run[i],pts=hit?PTS[hit.tier]:0;results.push(hit?{hit,pts,s:Math.round((SECS*1000-left)/100)/10}:{hit,pts});if(tried.length)results[results.length-1].tried=tried;deadline=0;if(!endless&&results.length===N&&doneAt===undefined)doneAt=today();save();
+  if(endless){if(hit){if(!endless.used.has(p))endless.used.set(p,new Set());endless.used.get(p).add(hit.name)}else endless.misses++}
+  const zone0=endless?Dig.zone(total(results)-pts):"";
   const qi=results.length-1,dd=day,urgNow=hit?urgOf(left):0;Dig.urge(0);lastUrg=0;$("found").textContent="";
-  const seen=Api.recordPlay(dd,qi,modeName(),hit?hit.name:null,hit?hit.tier:-1).then(()=>Api.share(dd,qi,hit?hit.name:""));
+  const seen=endless?Promise.resolve(null):Api.recordPlay(dd,qi,modeName(),hit?hit.name:null,hit?hit.tier:-1).then(()=>Api.share(dd,qi,hit?hit.name:""));
   if(urgNow>=1)Ach.grant("tap");if(urgNow>=2)Ach.grant("sweat");if(urgNow>=3)Ach.grant("calm");
   $("a").blur();show("reveal");
   $("rq").textContent=p.q;$("dug").hidden=true;$("next").hidden=true;
@@ -189,10 +214,11 @@ function finish(hit){
     $("tier").textContent=hit?`${hit.name}: ${TIER[hit.tier]}${hit.ai?" (checked by Claude)":""}`:"No answer this time";
     $("tier").style.color=hit?`var(--t${hit.tier+1})`:"var(--bad)";
     {const c=document.querySelector("#reveal .card"),col=hit?`var(--t${hit.tier+1})`:"var(--bad)";c.style.borderColor=col}
-    logLine(results.length-1,{hit,pts});
+    if(!endless)logLine(results.length-1,{hit,pts});
+    else{const z=Dig.zone(total(results));$("found").textContent=z&&z!==zone0?`You broke through to ${z.toLowerCase()}.`:""}
     seen.then(r=>{if(!r||r.total<10||!hit||day!==dd||results.length!==qi+1||$("dug").hidden)return;const p=r.found/r.total,n=Math.max(1,Math.round(p*100));$("found").textContent=p<.03?`Only ${n}% of players found ${hit.name} on this prompt.`:`${n}% of players also found ${hit.name} on this prompt.`});
     if(hit&&left>=(SECS-3)*1000)Ach.grant("fast");if(hit&&left>0&&left<1000)Ach.grant("buzzer");{const h=new Date().getHours();if(h>=2&&h<5)Ach.grant("night");if(h>=5&&h<8)Ach.grant("early")}checkAch();
-    $("next").textContent=i===N-1?"See total":"Next prompt";$("next").hidden=false;$("next").focus()})}
+    $("next").textContent=endless?(endless.misses>=LIVES?"See how deep":"Next prompt"):i===N-1?"See total":"Next prompt";$("next").hidden=false;$("next").focus()})}
 const SQ=["\u2b1c","\ud83d\udfe9","\ud83d\udfe6","\ud83d\udfea","\ud83d\udfe7"],MISS="\u2b1b";
 let lb={day:null,all:null};
 const pct=r=>Math.max(1,Math.ceil(100*(r.better+1)/r.total));
@@ -223,7 +249,9 @@ function renderRows(){
     const was=deepest({d:day,h:HARD}),fresh=Dig.FINDS.filter(f=>f.m>was&&f.m<=sum);
     if(fresh.length)hl.push(`New ${fresh.length===1?"find":"finds"}: ${fresh.map(f=>f.name).join(", ")}.`)}
   $("hl").replaceChildren(...hl.map(t=>{const p=document.createElement("div");p.textContent=t;return p}));
-  $("rows").replaceChildren(...results.map((r,k)=>{
+  answerRows($("rows"),prompts)}
+function answerRows(box,prompts){
+  box.replaceChildren(...results.map((r,k)=>{
     const p=prompts[k],row=document.createElement("div"),btn=document.createElement("button"),n=document.createElement("span"),a=document.createElement("span"),m=document.createElement("span"),t=document.createElement("span"),bar=document.createElement("span"),fill=document.createElement("i"),more=document.createElement("div");
     row.className="qrow";btn.type="button";btn.setAttribute("aria-expanded","false");
     n.className="qn";n.textContent=k+1;a.className="qa"+(r.hit?"":" miss");a.textContent=r.hit?r.hit.name:"No answer";
@@ -386,7 +414,7 @@ const SL=[
 const SANDWICH=`<svg viewBox="0 0 200 150" role="img" aria-label="A sandwich"><path d="M20 56q0-34 80-34t80 34z" fill="#d79a4e"/><path d="M26 62h148l-8 12q-12 8-24 0t-24 0t-24 0t-24 0t-24 0t-20 0z" fill="#58b03a"/><rect x="22" y="74" width="156" height="10" rx="3" fill="#e0443a"/><path d="M20 84h160l-30 22q-50 6-100 0z" fill="#f4c430"/><rect x="24" y="100" width="152" height="12" rx="3" fill="#8a4a2a"/><path d="M22 114h156q0 22-78 22t-78-22z" fill="#d79a4e"/></svg>`;
 function fetchCard(){
   const S=stats(),done=results.filter(r=>r.hit).length;
-  const rows=[["penguin@tuxdig",""],["-------------",""],["OS","TuxDig "+(CFG.version||"")],["Host","Day "+(day+1)],["Kernel","Prompt "+Math.min(i+1,N)+" of "+N],["Uptime",S.played+(S.played===1?" day":" days")+" played"],["Packages",done+" answers found today"],["Shell",rankOf(total(results))],["Depth",total(results)+" m today"],["Streak",S.cur+(S.cur===1?" day":" days")],["Resolution",innerWidth+"x"+innerHeight],["Theme",document.documentElement.dataset.skin||"system"],["Achievements",Ach.count()+" of "+Ach.total]];
+  const rows=[["penguin@tuxdig",""],["-------------",""],["OS","TuxDig "+(CFG.version||"")],["Host",endless?"Endless dig":"Day "+(day+1)],["Kernel","Prompt "+(endless?i+1:Math.min(i+1,N)+" of "+N)],["Uptime",S.played+(S.played===1?" day":" days")+" played"],["Packages",done+" answers found today"],["Shell",rankOf(total(results))],["Depth",total(results)+" m today"],["Streak",S.cur+(S.cur===1?" day":" days")],["Resolution",innerWidth+"x"+innerHeight],["Theme",document.documentElement.dataset.skin||"system"],["Achievements",Ach.count()+" of "+Ach.total]];
   const art=["     .--.     ","    |o_o |    ","    |:_/ |    ","   //   \\ \\   ","  (|     | )  ","  /'\\_   _/`\\ ","  \\___)=(___/  "].map(l=>l.padEnd(16));
   const pre=document.createElement("pre");
   rows.forEach((r,k)=>{const line=document.createElement("span");line.append(document.createTextNode((art[k]||" ".repeat(16))+"  "));
@@ -416,16 +444,16 @@ document.addEventListener("keydown",e=>{
   if(n>=10){n=0;Dig.dance(1800);Ach.grant("honk")}})}
 $("f").onsubmit=e=>{e.preventDefault();if(busy)return;if(Date.now()>=deadline)return finish(null);
   const v=$("a").value.trim().slice(0,60);if(!v)return;$("dym").hidden=true;say("");
-  const p=run[i],hit=match(p,v);if(hit)return finish(hit); // before the jokes: "exit", "sl" and "Damn Small Linux" are real answers to some prompts
+  const p=run[i],hit=match(p,v);if(hit&&usedUp(hit)){say(`You already used ${hit.name} in this run. Try another.`);nope();$("a").select();return}if(hit)return finish(hit); // before the jokes: "exit", "sl" and "Damn Small Linux" are real answers to some prompts
   const egg=eggFor(v);if(egg)return runEgg(egg);
-  const close=suggest(p,v);if(close)return offer(close,()=>judge(v));
+  const close=suggest(p,v);if(close&&!usedUp(close))return offer(close,()=>judge(v));
   judge(v)};
-let paused=0;
-function openLeave(){if(!$("leave").hidden||!deadline)return;paused=Math.max(0,deadline-Date.now());clearInterval(timer);$("leave").hidden=false;$("stay").focus()}
+let paused=0;const LEAVE=$("leavep").textContent;
+function openLeave(){if(!$("leave").hidden||!deadline)return;paused=Math.max(0,deadline-Date.now());clearInterval(timer);$("leavep").textContent=endless?"This ends the run. The depth you reached still counts.":LEAVE;$("leave").hidden=false;$("stay").focus()}
 function closeLeave(){if($("leave").hidden)return;$("leave").hidden=true;deadline=Date.now()+paused;paused=0;save();clearInterval(timer);timer=setInterval(tick,100);tick();$("a").focus()}
 $("back").onclick=()=>{if(busy)return;openLeave()};
 $("stay").onclick=closeLeave;
-$("goback").onclick=()=>{$("leave").hidden=true;paused=0;quiet();home()};
+$("goback").onclick=()=>{$("leave").hidden=true;paused=0;quiet();if(endless&&results.length)deepEnd();else home()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("leave").hidden){e.preventDefault();closeLeave()}});
 document.addEventListener("keydown",e=>{ // keyboard shortcuts
   if(e.ctrlKey||e.metaKey||e.defaultPrevented||!$("egg").hidden)return;
@@ -444,7 +472,7 @@ document.addEventListener("keydown",e=>{ // keyboard shortcuts
   else if(e.key==="?"&&!play){e.preventDefault();show("set")}
   else if(e.key==="Enter"&&home_&&e.target===document.body){$("today").click()}});
 $("skip").onclick=()=>{quiet();Ach.grant("sigint");finish(null)};
-$("next").onclick=()=>{if(++i<N)ask();else end()};
+$("next").onclick=()=>{if(endless){if(endless.misses>=LIVES)deepEnd();else deepNext();return}if(++i<N)ask();else end()};
 $("again").onclick=home;
 if($("reset"))$("reset").onclick=()=>{const d=Math.min(today(),DAYS.length-1);delete mem[(HARD?"h":"")+d];try{localStorage.removeItem(skFor(HARD)+d)}catch{}home()};
 function shareCanvas(){ // left: the numbers. right: the shaft you dug that day, with your own penguin at the bottom of it

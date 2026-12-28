@@ -78,11 +78,26 @@ const api={
     if(out)out.gain.setTargetAtTime(gainNow(),ctx.currentTime,.05);
     if(!muted){wake();if(ambOn)api.ambient(lastD>=0?lastD:0);api.click()}return muted},
   honk(){tone(430,{type:"sawtooth",dur:.17,vol:.1,to:330});tone(440,{type:"square",dur:.17,vol:.04,to:340,delay:.01});tone(520,{type:"sawtooth",dur:.2,vol:.09,to:420,delay:.19})},
+  // What the buried things sound like when you poke them
+  poke(kind){({
+    floppy(){[0,.09,.18,.34,.43].forEach((d,k)=>tone(k%2?118:96,{type:"square",dur:.06,vol:.06,delay:d}));noise({dur:.5,vol:.03,f0:420,q:3})},
+    mouse(){for(const d of [0,.11])noise({dur:.02,vol:.22,f0:2600,q:2,delay:d})},
+    cd(){noise({dur:.9,vol:.06,f0:500,f1:4200,q:4});tone(320,{dur:.9,vol:.025,to:1500})},
+    keyboard(){for(let i=0;i<6;i++)noise({dur:.03,vol:.18,f0:1300+Math.random()*1200,q:1.6,delay:i*.085+Math.random()*.02})},
+    crt(){tone(58,{type:"sawtooth",dur:.7,vol:.1,to:46});noise({dur:.35,vol:.05,f0:5000,f1:900})},
+    tape(){for(let i=0;i<8;i++)tone(700+Math.random()*1500,{type:"square",dur:.05,vol:.025,delay:i*.06})},
+    card(){for(let i=0;i<12;i++)noise({dur:.015,vol:.14,f0:3200,q:1.2,delay:i*.035})},
+    tower(){tone(880,{type:"square",dur:.24,vol:.05})},
+    fish(){tone(420,{dur:.09,vol:.09,to:760});tone(360,{dur:.09,vol:.08,to:680,delay:.13})},
+    penguin(){tone(300,{dur:.3,vol:.08,to:220});tone(310,{dur:.34,vol:.06,to:240,delay:.28})},
+    rack(){[1320,1320,1760].forEach((f,k)=>tone(f,{dur:.06,vol:.05,delay:k*.12}))},
+    whale(){tone(170,{dur:1.1,vol:.16,to:330,attack:.25});tone(330,{dur:1.5,vol:.13,to:120,attack:.3,delay:.95});tone(512,{dur:1.2,vol:.03,to:300,attack:.3,delay:1})},
+    mainframe(){for(let i=0;i<9;i++)tone([523,659,784,988,1175][Math.floor(Math.random()*5)],{type:"square",dur:.07,vol:.03,delay:i*.08})}}[kind]||(()=>tone(700,{dur:.08,vol:.06})))()},
   choo(){tone(740,{dur:.55,vol:.06,to:880});tone(554,{dur:.55,vol:.05,to:660,delay:.02});for(let i=0;i<14;i++)noise({dur:.1,vol:.07,f0:900,f1:300,q:.6,delay:.7+i*.27})},
   muted:()=>muted
 };
 // each kind of sound can be switched off, and the ambient sound remembers where it was so it can start again
-const CAT={key:"ui",click:"ui",tick:"ui",blip:"ui",nope:"ui",ach:"ach",drill:"fx",arrive:"fx",result:"fx",miss:"fx",fanfare:"fx",honk:"fx",choo:"fx"};
+const CAT={key:"ui",click:"ui",tick:"ui",blip:"ui",nope:"ui",ach:"ach",drill:"fx",arrive:"fx",result:"fx",miss:"fx",fanfare:"fx",honk:"fx",choo:"fx",poke:"fx"};
 for(const [k,c] of Object.entries(CAT)){const f=api[k];api[k]=(...a)=>OPT[c]?f(...a):undefined}
 let wantAmb=false,wantD=0;const amb0=api.ambient,stop0=api.stopAmbient;
 api.ambient=d=>{wantAmb=true;wantD=d;if(OPT.amb)amb0(d)};
