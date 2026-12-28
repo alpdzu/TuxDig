@@ -12,7 +12,8 @@ function combo(s){const parts=s.toLowerCase().replace(/arrow /g,"").replace(/ ar
   return [...parts.filter(w=>MODS.includes(w)).sort((a,b)=>MODS.indexOf(a)-MODS.indexOf(b)),...parts.filter(w=>!MODS.includes(w))].join(" ")}
 const exact=s=>s.trim().toLowerCase().replace(/\s+/g," "); // for answers that are punctuation, like . and :
 const normFor=p=>p.kind==="key"?combo:p.kind==="raw"?exact:plain;
-function index(p){const norm=normFor(p),m=new Map();p.t.forEach((line,i)=>line.split(";").forEach(e=>{const [name,...al]=e.split("|");[name,...al].forEach(k=>m.set(norm(k),{name,tier:i}))}));return m}
+// In the answer lists ; and | separate answers, so a broken bar (\u00a6) stands for a real |.
+function index(p){const norm=normFor(p),m=new Map();p.t.forEach((line,i)=>line.split(";").forEach(e=>{const [name,...al]=e.split("|").map(x=>x.replace(/\u00a6/g,"|"));[name,...al].forEach(k=>m.set(norm(k),{name,tier:i}))}));return m}
 function near(a,b){ // one insert, delete, substitution or adjacent swap
   if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;
   return a.slice(i+1)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||a.slice(i)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))}
