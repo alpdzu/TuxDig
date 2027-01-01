@@ -84,7 +84,11 @@ create table if not exists purchases (
 
 -- the owner login for /test and the inbox
 create table if not exists admin_key (id int primary key check (id = 1), h text not null);
+-- if set-admin-password.sql was ever run without typing a real password, that public example is not a password
+delete from admin_key where h = encode(sha256(convert_to('type-your-password-here', 'utf8')), 'hex');
 create table if not exists admin_fails (at timestamptz not null default now());
+alter table admin_fails add column if not exists who text not null default 'unknown'; -- where a wrong try came from (v7.1), kept for one day
+create index if not exists admin_fails_at_idx on admin_fails (at);
 
 alter table scores enable row level security;
 alter table suggestions enable row level security;
@@ -96,7 +100,7 @@ alter table claims enable row level security;
 alter table purchases enable row level security;
 alter table admin_key enable row level security;
 alter table admin_fails enable row level security;
-revoke all on scores, suggestions, feedback, plays, ach_values, shop_items, claims, purchases, admin_key, admin_fails from anon, authenticated;
+revoke all on scores, suggestions, feedback, plays, ach_values, shop_items, claims, purchases, admin_key, admin_fails, migrations from anon, authenticated;
 
 -- Your own view of the suggestions: how many people suggested each answer.
 create or replace view suggestion_summary with (security_invoker = true) as
@@ -224,15 +228,30 @@ begin
 end $$;
 
 -- ---------- owner only ----------
+-- The address a request comes from, as Supabase's network reports it. One home connection with IPv6 has endless addresses, so those count as one.
+create or replace function caller() returns text
+language plpgsql stable set search_path = public as $$
+declare ip inet;
+begin
+  ip := (nullif(current_setting('request.headers', true), '')::json ->> 'cf-connecting-ip')::inet;
+  if ip is null then return 'unknown'; end if;
+  return case when family(ip) = 6 then network(set_masklen(ip, 64))::text else host(ip) end;
+exception when others then return 'unknown';
+end $$;
+
 -- Gives 'ok', 'bad', 'locked' (too many wrong tries) or 'unset' (no password yet).
+-- Wrong tries count per address (20 in 10 minutes), so a stranger can only lock out themselves and never the owner.
+-- The limit for everyone together is far higher and only there to stop guessing from many addresses at once.
 create or replace function admin_status(p_key text) returns text
 language plpgsql security definer set search_path = public as $$
+declare me text := caller();
 begin
   delete from admin_fails where at < now() - interval '1 day';
   if not exists (select 1 from admin_key) then return 'unset'; end if;
-  if (select count(*) from admin_fails where at > now() - interval '10 minutes') >= 20 then return 'locked'; end if;
+  if (select count(*) from admin_fails where who = me and at > now() - interval '10 minutes') >= 20 then return 'locked'; end if;
+  if (select count(*) from admin_fails where at > now() - interval '10 minutes') >= 2000 then return 'locked'; end if;
   if exists (select 1 from admin_key where h = encode(sha256(convert_to(coalesce(p_key, ''), 'utf8')), 'hex')) then return 'ok'; end if;
-  insert into admin_fails default values;
+  insert into admin_fails(who) values (me);
   return 'bad';
 end $$;
 
@@ -468,7 +487,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------- who can call what ----------
-revoke execute on function wallet_json(uuid), admin_status(text) from public, anon, authenticated;
+revoke execute on function wallet_json(uuid), admin_status(text), caller() from public, anon, authenticated;
 grant execute on function
   submit_score(uuid,int,int,text), day_rank(int,int,text), overall_rank(uuid,text),
   submit_suggestion(int,text,text,uuid), submit_feedback(text,text,uuid),

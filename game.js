@@ -319,7 +319,7 @@ function offer(hit,onNo){
 async function judge(v){
   const p=run[i],sample=aiOff?null:await askClaude;
   const miss=why=>{say(why);nope();$("a").focus();$("a").select()};
-  if(!sample){if(v.length>1&&tried.length<4&&!tried.some(x=>plain(x)===plain(v)))tried.push(v);return miss(`"${v}" isn't on the list. Try another.`)}
+  if(!sample){if(v.length>1&&tried.length<4&&!tried.some(x=>normFor(p)(x)===normFor(p)(v)))tried.push(v);return miss(`"${v}" isn't on the list. Try another.`)}
   if(busy||run[i]!==p||!deadline)return;
   const left=Math.max(0,deadline-Date.now()),ctl=busy=new AbortController();
   clearInterval(timer);lock(true);say(`Claude is checking "${v}". The clock is paused.`,"var(--dim)");

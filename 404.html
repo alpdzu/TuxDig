@@ -29,6 +29,6 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 <p><code id="p">No such file or directory</code></p>
 <a href="/">Back to the game</a>
 </main>
-<script>document.getElementById("p").textContent="cd: "+decodeURI(location.pathname).slice(0,80)+": No such file or directory"</script>
+<script>{let p=location.pathname;try{p=decodeURI(p)}catch{}document.getElementById("p").textContent="cd: "+p.slice(0,80)+": No such file or directory"}</script>
 </body>
 </html>

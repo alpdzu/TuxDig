@@ -31,12 +31,14 @@ function checks(){const o=owned();
   if(o.filter(id=>id.startsWith("pet_")).length>=3)G("zoo");
   const w=outfit();if(w.hat!=="hardhat"&&w.scarf!=="red"&&w.skin!=="default"&&w.face!=="none")G("dress")}
 // ---- server sync ----
-let timer=0;
+let timer=0,healed=false;
 async function sync(){
   if(!Api.on)return;const r=await Api.claim(Ach.ids());if(!r)return;
   st.srv={earned:Number(r.earned)||0,spent:Number(r.spent)||0};
   for(const id of r.owned||[])if(!st.owned.includes(id))st.owned.push(id);
   if(Ach.merge(r.claimed||[]))try{home()}catch{}
+  if(!healed){healed=true; // items bought while the server could not sell them: buy them there too, so they follow the save code
+    for(const id of owned().filter(x=>!(r.owned||[]).includes(x))){const b=await Api.buy(id);if(!b)break;st.srv={earned:Number(b.earned)||0,spent:Number(b.spent)||0}}}
   save();updateBadge();if(!$("shop").hidden)render()}
 const later=()=>{updateBadge();clearTimeout(timer);timer=setTimeout(sync,900)};
 Ach.onunlock(later);
